@@ -223,38 +223,6 @@
   background: var(--surface);
 }
 
-.contact-ref-meta {
-  grid-area: meta;
-  min-width: 0;
-}
-
-.contact-ref-kicker {
-  color: var(--muted);
-  font-weight: 750;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.contact-ref-name {
-  margin-top: 2px;
-  font-weight: 850;
-  font-size: 0.98rem;
-  line-height: 1.15;
-
-  /* desktop/tablet: keep single-line ellipsis */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.contact-ref-id {
-  margin-top: 2px;
-  color: var(--muted);
-  font-weight: 650;
-  font-size: 0.85rem;
-}
-
 .contact-ref-toggle {
   border: 1px solid var(--nav-border);
   background: var(--surface);
@@ -301,13 +269,6 @@
   font-size: 0.9rem;
   line-height: 1.25;
   margin-top: 2px;
-}
-
-.contact-ref-note-help {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 0.92rem;
-  line-height: 1.35;
 }
 
 
@@ -366,12 +327,6 @@
 }
 
 /* Kicker row + remove button should work on ALL sizes */
-.contact-ref-kicker-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
 .contact-ref-remove--danger {
   border-color: color-mix(in srgb, #e11d48 70%, var(--nav-border));
   background: color-mix(in srgb, #e11d48 18%, var(--surface));
@@ -427,25 +382,9 @@
     border-radius: 14px;
   }
 
-  .contact-ref-meta {
-    min-width: 0;
-  }
-
   /* Make title actually visible on desktop */
-  .contact-ref-name {
-    white-space: normal;              /* allow wrap */
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;            /* show up to 2 lines */
-    -webkit-box-orient: vertical;
-    font-size: 1.05rem;
-  }
 
   /* Keep kicker clean and horizontal */
-  .contact-ref-kicker {
-    white-space: nowrap;
-  }
 
   /* Controls become their own row under meta */
   .contact-ref-controls {
@@ -483,26 +422,10 @@
   }
 
   /* Keep "REORDER / REFERENCE" on one line */
-  .contact-ref-kicker {
-    white-space: nowrap;
-  }
 
   /* Meta block should not get squeezed into a thin column */
-  .contact-ref-meta {
-    min-width: 0;
-  }
 
   /* Title stays one line with ellipsis, and has room */
-  .contact-ref-name {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 54ch; /* prevents weird wrapping */
-  }
-
-  .contact-ref-id {
-    margin-top: 2px;
-  }
 
   /* Controls should be compact and not steal the whole row */
   .contact-ref-controls {
@@ -532,15 +455,6 @@
   .contact-qty-input {
     width: 36px;
     font-size: 0.95rem;
-  }
-
-  .contact-ref-meta {
-    min-width: 0; /* you already have this, keep it */
-  }
-
-  .contact-ref-kicker {
-    display: inline-block;   /* prevents weird break behavior */
-    white-space: nowrap;
   }
 }
 
@@ -577,10 +491,6 @@
     width: 86px;
     height: 86px;
     border-radius: 14px;
-  }
-
-  .contact-ref-name {
-    font-size: 1.05rem;
   }
 
   .contact-ref-expanded img {
@@ -631,131 +541,6 @@
 }
 
 /* ===== Cart ===== */
-.contact-cart {
-  border: 1px solid var(--nav-border);
-  background: var(--surface-2);
-  border-radius: var(--radius);
-  padding: 12px;
-}
-
-.contact-cart-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.contact-cart-title {
-  font-weight: 850;
-  letter-spacing: 0.2px;
-}
-
-.contact-cart-clear {
-  border: 1px solid var(--nav-border);
-  background: var(--surface);
-  color: var(--text);
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.contact-cart-list {
-  display: grid;
-  gap: 10px;
-}
-
-.cartbar {
-  border: 1px solid var(--nav-border);
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 10px;
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-}
-
-.cartbar--warn {
-  border-color: color-mix(in srgb, #e11d48 55%, var(--nav-border));
-}
-
-.cartbar-thumb {
-  width: 64px;
-  height: 64px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--nav-border);
-  background: var(--surface-2);
-}
-
-.cartbar-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.cartbar-meta {
-  min-width: 0;
-}
-
-.cartbar-kicker {
-  color: var(--muted);
-  font-weight: 750;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.cartbar-name {
-  margin-top: 2px;
-  font-weight: 850;
-  font-size: 0.98rem;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cartbar-id {
-  margin-top: 2px;
-  color: var(--muted);
-  font-weight: 650;
-  font-size: 0.85rem;
-}
-
-.cartbar-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: flex-end;
-  white-space: nowrap;
-}
-
-.cartbar-remove {
-  border: 1px solid var(--nav-border);
-  background: transparent;
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.cartbar-remove:hover {
-  color: var(--text);
-  background: var(--surface-2);
-}
-
-.contact-cart-note {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--nav-border);
-  color: var(--muted);
-  font-size: 0.92rem;
-}
 
 /* Turnstile container
 .contact-turnstile {
@@ -780,34 +565,6 @@
 }
 
 /* Mobile: stack controls below meta so titles don’t get crushed */
-@media (max-width: 520px) {
-  .cartbar {
-    grid-template-columns: 56px minmax(0, 1fr);
-    grid-template-areas:
-      "thumb meta"
-      "controls controls";
-    align-items: start;
-  }
-
-  .cartbar-thumb {
-    width: 56px;
-    height: 56px;
-  }
-
-  .cartbar-controls {
-    margin-top: 6px;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .cartbar-name {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-}
 
 /* =========================
    Advanced Options (Accordion)
@@ -905,17 +662,6 @@
 .contact-adv-info:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
-}
-
-.contact-adv-help {
-  border: 1px solid var(--nav-border);
-  background: var(--surface-2);
-  color: var(--muted);
-  border-radius: 12px;
-  padding: 10px 12px;
-
-  font-size: 0.9rem;
-  line-height: 1.35;
 }
 
 @media (min-width: 768px) {

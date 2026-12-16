@@ -1,103 +1,144 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import ProductCard from "../components/ProductCard";
+import ProductModal from "../components/ProductModal";
 import useShopProducts from "../hooks/useShopProducts";
+import { useCart } from "../context/CartContext";
+import { productJsonLd } from "../config/Seo";
 import config from "../config";
 import "../css/Shop.css";
 
 const DESC_LINES = { mobile: 0, tablet: 2, desktop: 4 };
-const COLUMNS    = { mobile: 2, tablet: 3, desktop: 4 };
+const COLUMNS = { mobile: 2, tablet: 3, desktop: 4 };
 
 export function toSlug(str = "") {
   return str.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 export default function Shop() {
-  const products = useShopProducts();
+  const { products, loading, error, checkoutEnabled } = useShopProducts();
+  const { productId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [openProductId, setOpenProductId] = useState(null);
-  const [itemNotFound, setItemNotFound] = useState(false);
+  const navigate = useNavigate();
+  const cart = useCart();
 
-useEffect(() => {
-  const itemParam = searchParams.get("item");
-  if (!itemParam || !products.length) return;
-  const match = products.find(p => toSlug(p.title) === toSlug(itemParam));
-  if (match) {
-    setOpenProductId(match.id);
-  } else {
-    setItemNotFound(true);
-    setSearchParams({}, { replace: true }); // clean the bad param from URL
-  }
-}, [products]);
+  const category = searchParams.get("category") || "";
+  const legacyItem = searchParams.get("item");
 
-  // Keep URL in sync with open modal
+  // ?cart=open (Stripe "back" button) opens the cart
   useEffect(() => {
-    if (openProductId) {
-      const product = products.find(p => p.id === openProductId);
-      if (product) {
-        setSearchParams({ item: toSlug(product.title) }, { replace: true });
-      }
-    } else {
-      setSearchParams({}, { replace: true });
+    if (searchParams.get("cart") === "open") {
+      cart.open();
+      const next = new URLSearchParams(searchParams);
+      next.delete("cart");
+      setSearchParams(next, { replace: true });
     }
-  }, [openProductId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const categories = useMemo(() => {
+    const counts = {};
+    for (const p of products) if (p.category) counts[p.category] = (counts[p.category] || 0) + 1;
+    return Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [products]);
+
+  const visible = category ? products.filter((p) => p.category === category) : products;
+  const openProduct = productId ? products.find((p) => p.id === productId) : null;
+  const notFound = !loading && productId && !openProduct;
+
+  // Old share links: /shop?item=title-slug  ->  /shop/<id>
+  if (legacyItem && !loading) {
+    const match = products.find((p) => toSlug(p.title) === toSlug(legacyItem) || p.id === legacyItem);
+    return <Navigate to={match ? `/shop/${match.id}` : "/shop"} replace />;
+  }
+
+  const setCategory = (c) => {
+    const next = new URLSearchParams(searchParams);
+    if (c) next.set("category", c);
+    else next.delete("category");
+    setSearchParams(next);
+  };
 
   const gridStyle = {
-    "--shop-cols-mobile":  COLUMNS.mobile,
-    "--shop-cols-tablet":  COLUMNS.tablet,
+    "--shop-cols-mobile": COLUMNS.mobile,
+    "--shop-cols-tablet": COLUMNS.tablet,
     "--shop-cols-desktop": COLUMNS.desktop,
   };
 
-  const openProduct = products.find(p => p.id === openProductId) ?? null;
-
   return (
     <main className="shop-page">
-    <SEO
-        title={openProduct ? `${openProduct.title} — ${config.site.name}` : `Shop — ${config.site.name}`}
-        description={openProduct ? openProduct.description : "Order 3D printed items directly from our Nashville shop. Fixed prices, ships fast."}
-        image={openProduct ? (openProduct.src ?? openProduct.photos?.[0]?.src) : undefined}
-    />
+      <SEO
+        title={openProduct ? `${openProduct.title} — ${config.site.name}` : category ? `${category} — Shop — ${config.site.name}` : undefined}
+        description={openProduct ? openProduct.description : undefined}
+        image={openProduct?.photos?.[0]?.src}
+        noindex={!!notFound}
+        extraJsonLd={openProduct ? productJsonLd(openProduct) : null}
+      />
       <header className="shop-hero">
         <h1 className="shop-title">Shop</h1>
         <p className="shop-subtitle">
-          Ready-to-order prints. Want something custom?{" "}
-          <a href="/order">Get a quote.</a>
+          Ready-to-order prints, made in Nashville. Want something custom?{" "}
+          <Link to="/order">Get a quote.</Link>
         </p>
       </header>
-        {itemNotFound && (
-            <div className="shop-not-found">
-            <span>That item wasn't found — it may have been removed or renamed.</span>
-            <button onClick={() => setItemNotFound(false)}>✕</button>
-            </div>
-        )}
+
+      {notFound && (
+        <div className="shop-not-found">
+          <span>That item wasn't found — it may have sold out or been removed.</span>
+          <button onClick={() => navigate("/shop", { replace: true })}>✕</button>
+        </div>
+      )}
+
+      {categories.length > 1 && (
+        <nav className="shop-cats" aria-label="Shop categories">
+          <button className={`shop-cat${!category ? " is-active" : ""}`} onClick={() => setCategory("")}>
+            All <span>{products.length}</span>
+          </button>
+          {categories.map(([c, n]) => (
+            <button key={c} className={`shop-cat${category === c ? " is-active" : ""}`} onClick={() => setCategory(c)}>
+              {c} <span>{n}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+
       <section className="shop-grid-wrap">
-        {products.length === 0 ? (
+        {loading ? (
+          <div className="shop-grid" style={gridStyle} aria-busy="true">
+            {Array.from({ length: 8 }, (_, i) => <div key={i} className="shop-skeleton" />)}
+          </div>
+        ) : error ? (
+          <p className="shop-empty">{error}</p>
+        ) : visible.length === 0 ? (
           <p className="shop-empty">No products available right now. Check back soon!</p>
         ) : (
           <div className="shop-grid" style={gridStyle}>
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                descLines={DESC_LINES}
-                forceOpen={openProductId === product.id}
-                onModalClose={() => setOpenProductId(null)}
-                onModalOpen={() => setOpenProductId(product.id)}
-              />
+            {visible.map((product) => (
+              <ProductCard key={product.id} product={product} descLines={DESC_LINES} checkoutEnabled={checkoutEnabled} />
             ))}
           </div>
         )}
       </section>
+
       <section className="shop-cta">
         <div className="shop-cta-inner">
           <h2 className="shop-cta-title">Don't see what you need?</h2>
           <p className="shop-cta-sub">
             We print custom parts, prototypes, and one-of-a-kind pieces. Describe what you need and we'll make it.
           </p>
-          <a className="shop-cta-btn" href="/order">Request a Custom Order</a>
+          <Link className="shop-cta-btn" to="/order">Request a Custom Order</Link>
         </div>
       </section>
+
+      {openProduct && (
+        <ProductModal
+          key={openProduct.id}
+          product={openProduct}
+          checkoutEnabled={checkoutEnabled}
+          onClose={() => navigate({ pathname: "/shop", search: category ? `?category=${encodeURIComponent(category)}` : "" })}
+        />
+      )}
     </main>
   );
 }

@@ -807,6 +807,18 @@ const galleryData = [
     src: "/assets/gallery/photo55.png",
     photos: [{ src: "/assets/gallery/photo55.png" }],
   },
+              
+  {
+    id: "donkey-kong-fidget-bongos",
+    legacyId: 56,
+    title: "Donkey Kong Fidget Bongos",
+    description: "A set of Bongos based on Donkey Konga's Controller. These have 2 switches for double the fidgeting! Drum to your songs and even take it on the go with a keychain!",
+    date: "2026-6-02",
+    category: "Nintendo",
+    tags: ["Donkey Kong", "Retro", "Gifts", "Video Games"],
+    src: "/assets/gallery/photo56.jpg",
+    photos: [{ src: "/assets/gallery/photo56.jpg" }],
+  },
 ];
 
 export default galleryData;

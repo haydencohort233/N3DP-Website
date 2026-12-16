@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+
+    <!-- ═══════════════════════════════
+         SEO — DO NOT EDIT HERE
+         Edit src/config/Seo.js instead. scripts/prerender.mjs replaces
+         the line below with per-page title, meta tags, Open Graph and
+         LocalBusiness JSON-LD at build time.
+    ═══════════════════════════════ -->
+    <title>Nashville3DPrints</title>
+    <meta name="seo-placeholder" content="replaced-at-build" />
+
+    <!-- ═══════════════════════════════
+         FONTS
+    ═══════════════════════════════ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- ═══════════════════════════════
+         PRECONNECTS
+    ═══════════════════════════════ -->
+    <link rel="preconnect" href="https://challenges.cloudflare.com" />
+    <script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+      async
+      defer
+      crossorigin="anonymous"
+    ></script>
+
+    <!-- ═══════════════════════════════
+         VIEWPORT + THEME
+    ═══════════════════════════════ -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+
+    <!-- ═══════════════════════════════
+         FAVICONS
+    ═══════════════════════════════ -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png" />
+    <link rel="icon" href="/favicon/favicon.ico" />
+    <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- ═══════════════════════════════
+         GOOGLE ANALYTICS
+    ═══════════════════════════════ -->
+    <script async crossorigin="anonymous" src="https://www.googletagmanager.com/gtag/js?id=G-W263GWDX2V"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      const host = location.hostname;
+      const isDevHost = host === "localhost" || host === "127.0.0.1" || host.endsWith(".local");
+      if (!isDevHost) {
+        gtag("config", "G-W263GWDX2V", { send_page_view: false });
+      }
+    </script>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

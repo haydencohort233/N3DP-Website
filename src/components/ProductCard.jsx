@@ -1,119 +1,62 @@
 // src/components/ProductCard.jsx
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import GalleryModal from "./GalleryModal";
+import { Link, useNavigate } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import StockLabel from "./StockLabel";
+import OptimizedImage from "./OptimizedImage";
 import "../css/ProductCard.css";
 
 const DEFAULT_DESC_LINES = { mobile: 0, tablet: 2, desktop: 3 };
 
-export default function ProductCard({
-  product,
-  descLines = DEFAULT_DESC_LINES,
-  forceOpen = false,
-  onModalClose,
-  onModalOpen,
-}) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const { title, description, price, buyUrl, src, badge, inStock = true } = product;
+export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, checkoutEnabled = true }) {
+  const navigate = useNavigate();
+  const { add, quantityOf } = useCart();
+  const { id, title, description, price, badge, stock } = product;
+  const src = product.photos?.[0]?.src;
+  const soldOut = stock === 0;
+  const inCart = quantityOf(id);
+  const atMax = stock != null && inCart >= stock;
   const lines = { ...DEFAULT_DESC_LINES, ...descLines };
   const descStyle = {
-    "--desc-lines-tablet":  String(lines.tablet),
+    "--desc-lines-tablet": String(lines.tablet),
     "--desc-lines-desktop": String(lines.desktop),
   };
 
-    useEffect(() => {
-    if (forceOpen) setModalOpen(true);
-  }, [forceOpen]);
-
-  const handleOpen = () => {
-    setModalOpen(true);
-    onModalOpen?.();
-  };
-
-  const handleClose = () => {
-    setModalOpen(false);
-    onModalClose?.();
-  };
-
-  // Shape product into gallery item format
-  const asGalleryItem = {
-    id: product.id,
-    title,
-    description,
-    src,
-    photos: Array.isArray(product.photos) && product.photos.length
-      ? product.photos
-      : [{ src, label: "" }],
-    category: product.category || "",
-    tags: product.tags || [],
-    date: null,
-    quotable: inStock,
-    _buyUrl: buyUrl,
-    _price: price,
-  };
-
   return (
-    <>
-        <article
-        className={`pc${!inStock ? " pc--oos" : ""}`}
-        onClick={() => handleOpen(true)}
-        aria-label={`View details for ${title}`}
-        >
+    <article className={`pc${soldOut ? " pc--oos" : ""}`}>
+      <Link to={`/shop/${id}`} className="pc-link" aria-label={`View details for ${title}`}>
         <div className="pc-img-wrap">
-          <img src={src} alt={title} loading="lazy" className="pc-img" />
+          <OptimizedImage src={src} variant="thumb" alt={title} loading="lazy" className="pc-img" />
           {badge && (
-            <span className={`pc-badge pc-badge--${badge.toLowerCase().replace(/\s+/g, "-")}`}>
-              {badge}
-            </span>
+            <span className={`pc-badge pc-badge--${badge.toLowerCase().replace(/\s+/g, "-")}`}>{badge}</span>
           )}
           <div className="pc-price-bar">${price.toFixed(2)}</div>
-          {!inStock && (
-            <div className="pc-oos-overlay"><span>Out of Stock</span></div>
-          )}
+          {soldOut && <div className="pc-oos-overlay"><span>Sold Out</span></div>}
         </div>
 
-        <div className="pc-body">
+        <div className="pc-body pc-body--top">
           <h3 className="pc-title">{title}</h3>
+          <StockLabel stock={stock} />
           <p className="pc-desc" style={descStyle}>{description}</p>
-          <div className="pc-actions">
-            <button
-              className={`pc-btn pc-btn--buy${!inStock ? " pc-btn--disabled" : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!inStock) return;
-                const a = document.createElement("a");
-                a.href = buyUrl;
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                a.click();
-              }}
-              disabled={!inStock}
-            >
-              {inStock ? "Buy Now" : "Out of Stock"}
-            </button>
-            <button
-              className="pc-btn pc-btn--customize"
-              onClick={(e) => {
-                e.stopPropagation();
-                window.location.href = `/order?refId=${product.id}`;
-              }}
-            >
-              Customize This
-            </button>
-          </div>
         </div>
-      </article>
+      </Link>
 
-      {modalOpen && (
-        <GalleryModal
-          images={[asGalleryItem]}
-          index={0}
-          onClose={() => handleClose(true)}
-          onIndexChange={() => {}}
-          quoteButtonLabel={inStock ? "Buy Now" : "Out of Stock"}
-          quoteAction={inStock ? buyUrl : null}
-        />
-      )}
-    </>
+      <div className="pc-actions">
+        {checkoutEnabled && (
+          <button
+            className={`pc-btn pc-btn--buy${soldOut || atMax ? " pc-btn--disabled" : ""}`}
+            onClick={() => add(id, 1)}
+            disabled={soldOut || atMax}
+          >
+            {soldOut ? "Sold Out" : atMax ? "All in Cart" : inCart ? `Add Another (${inCart})` : "Add to Cart"}
+          </button>
+        )}
+        <button
+          className="pc-btn pc-btn--customize"
+          onClick={() => navigate(`/order?refId=${encodeURIComponent(id)}`)}
+        >
+          Customize This
+        </button>
+      </div>
+    </article>
   );
 }

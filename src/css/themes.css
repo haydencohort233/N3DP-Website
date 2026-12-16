@@ -31,6 +31,13 @@
   --hero-panel-bg: rgba(15, 17, 21, 0.85);    /* 85% opaque black */
   --hero-panel-fg: #ffffff;
   --hero-panel-shadow: 0 10px 30px rgba(0,0,0,.25);
+
+  /* status colors (stock, order/quote status, messages) */
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
 
 /* ============================
@@ -60,8 +67,11 @@
   --hero-panel-fg: #ffffff;
   --hero-panel-shadow: 0 12px 36px rgba(0,0,0,.25);
   --hero-panel-border: white 1px solid;
-} 
-/* 9z#kMl!@ */
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}
 
 /* ============================
    LIGHT THEME

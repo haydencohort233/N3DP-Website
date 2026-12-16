@@ -2,7 +2,6 @@ const config = {
   site: {
     name: "Nashville3DPrints",
     description: "3D Printing Service, request a quote.",
-    year: 2026,                             // Year in Footer
     email: "nashville3dprinting@gmail.com", // Company Email Address
     phone: "(209) 202-3221",                // Company Phone Number
     logoSrc: "/assets/logo.png",            // Logo on Navbar

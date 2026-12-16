@@ -60,7 +60,7 @@ export default function Footer() {
 
         {/* Legal / contact */}
         <div className="footer-meta">
-          <p>© {config.site.year} {config.site.name} — All Rights Reserved</p>
+          <p>© {new Date().getFullYear()} {config.site.name} — All Rights Reserved</p>
           <p>
             Contact: <a href={`mailto:${config.site.email}`}>{config.site.email}</a>
           </p>

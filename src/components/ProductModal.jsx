@@ -1,164 +1,68 @@
-// src/components/ProductModal.jsx
-import { useEffect, useRef, useState } from "react";
+// src/components/ProductModal.jsx — product details (price, stock, qty, Add to Cart)
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "../css/ProductModal.css";
+import GalleryModal from "./GalleryModal";
+import StockLabel from "./StockLabel";
+import { useCart, formatMoney } from "../context/CartContext";
 
-function getPhotos(product) {
-  if (Array.isArray(product.photos) && product.photos.length > 0) {
-    return product.photos.filter((p) => p?.src);
-  }
-  return product.src ? [{ src: product.src, label: "" }] : [];
-}
-
-export default function ProductModal({ product, onClose }) {
+export default function ProductModal({ product, onClose, checkoutEnabled }) {
   const navigate = useNavigate();
-  const photos = getPhotos(product);
-  const [photoIdx, setPhotoIdx] = useState(0);
+  const { add, quantityOf, shippingNote, freeShippingOverCents } = useCart();
+  const [qty, setQty] = useState(1);
 
-  const safeIdx = Math.max(0, Math.min(photoIdx, photos.length - 1));
-  const activePhoto = photos[safeIdx] || { src: product.src, label: "" };
-
-  // Lock scrolling
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, []);
-
-  // ESC + arrow keys
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") setPhotoIdx((i) => Math.min(i + 1, photos.length - 1));
-      if (e.key === "ArrowLeft")  setPhotoIdx((i) => Math.max(i - 1, 0));
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, photos.length]);
-
-    const handleBuyNow = () => {
-    const a = document.createElement("a");
-    a.href = product.buyUrl;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.click();
-    };
-
-  const handleCustomize = () => {
-    onClose();
-    navigate(`/order?refId=${product.id}`);
-  };
-
-  const { title, description, price, badge, inStock = true, tags = [], category } = product;
+  const inCart = quantityOf(product.id);
+  const maxAddable = product.stock == null ? 99 - inCart : Math.max(0, product.stock - inCart);
+  const soldOut = product.stock === 0;
 
   return (
-    <div
-      className="pm-overlay"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-    >
-      <div className="pm">
-        {/* Close */}
-        <button className="pm-close" onClick={onClose} aria-label="Close">
-          ✕
-        </button>
-
-        {/* Image side */}
-        <div className="pm-img-side">
-          <div className="pm-img-wrap">
-            <img src={activePhoto.src} alt={activePhoto.label || title} className="pm-img" />
-
-            {badge && (
-              <span className={`pm-badge pm-badge--${badge.toLowerCase().replace(/\s+/g, "-")}`}>
-                {badge}
-              </span>
-            )}
-
-            {!inStock && (
-              <div className="pm-oos-overlay"><span>Out of Stock</span></div>
-            )}
-
-            {/* Prev / Next arrows — only when multiple photos */}
-            {photos.length > 1 && safeIdx > 0 && (
-              <button
-                className="pm-img-nav pm-img-nav--prev"
-                onClick={() => setPhotoIdx((i) => i - 1)}
-                aria-label="Previous photo"
-              >‹</button>
-            )}
-            {photos.length > 1 && safeIdx < photos.length - 1 && (
-              <button
-                className="pm-img-nav pm-img-nav--next"
-                onClick={() => setPhotoIdx((i) => i + 1)}
-                aria-label="Next photo"
-              >›</button>
-            )}
-          </div>
-
-          {/* Thumbnail strip — only when multiple photos */}
-          {photos.length > 1 && (
-            <div className="pm-thumbs">
-              {photos.map((p, i) => (
-                <button
-                  key={`${p.src}-${i}`}
-                  className={`pm-thumb${i === safeIdx ? " pm-thumb--active" : ""}`}
-                  onClick={() => setPhotoIdx(i)}
-                  aria-label={p.label || `Photo ${i + 1}`}
-                  title={p.label || `Photo ${i + 1}`}
-                >
-                  <img src={p.src} alt={p.label || ""} loading="lazy" />
-                </button>
-              ))}
-            </div>
+    <GalleryModal
+      images={[product]}
+      index={0}
+      onClose={onClose}
+      onIndexChange={() => {}}
+      renderDetails={() => (
+        <div className="pm-buy-row">
+          <span className="pm-price">{formatMoney(product.priceCents)}</span>
+          <StockLabel stock={product.stock} />
+          {checkoutEnabled && !soldOut && maxAddable > 0 && (
+            <label className="pm-qty">
+              Qty
+              <select value={qty} onChange={(e) => setQty(Number(e.target.value))}>
+                {Array.from({ length: Math.min(maxAddable, 10) }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </label>
           )}
         </div>
-
-        {/* Content side */}
-        <div className="pm-body">
-          <div className="pm-top">
-            <h2 className="pm-title">{title}</h2>
-            <span className="pm-price">${price.toFixed(2)}</span>
-          </div>
-
-          {category && <div className="pm-category">{category}</div>}
-
-          {activePhoto.label && (
-            <div className="pm-photo-label">Viewing: {activePhoto.label}</div>
-          )}
-
-          <p className="pm-desc">{description}</p>
-
-          {tags.length > 0 && (
-            <div className="pm-tags">
-              {tags.map((t) => (
-                <span key={t} className="pm-tag">{t}</span>
-              ))}
-            </div>
-          )}
-
-          <div className="pm-actions">
-            <button
-              className={`pm-btn pm-btn--buy${!inStock ? " pm-btn--disabled" : ""}`}
-              onClick={handleBuyNow}
-              disabled={!inStock}
-            >
-              {inStock ? "Buy Now" : "Out of Stock"}
-            </button>
-            <button className="pm-btn pm-btn--customize" onClick={handleCustomize}>
-              Customize This
-            </button>
-          </div>
-
-          <p className="pm-note">
-            Pricing confirmed at checkout. Want changes?{" "}
-            <button className="pm-note-link" onClick={handleCustomize}>
-              Request a custom quote.
-            </button>
-          </p>
-        </div>
-      </div>
-    </div>
+      )}
+      renderPrimary={() =>
+        checkoutEnabled ? (
+          <button
+            className={`pm-btn pm-btn--buy${soldOut || maxAddable <= 0 ? " pm-btn--disabled" : ""}`}
+            disabled={soldOut || maxAddable <= 0}
+            onClick={() => {
+              add(product.id, Math.min(qty, maxAddable));
+              setQty(1);
+            }}
+          >
+            {soldOut ? "Sold Out" : maxAddable <= 0 ? "All in Cart" : "Add to Cart"}
+          </button>
+        ) : (
+          <button className="pm-btn pm-btn--buy" onClick={() => navigate(`/order?refId=${encodeURIComponent(product.id)}`)}>
+            Order This
+          </button>
+        )
+      }
+      note={
+        <p className="pm-note">
+          {shippingNote}
+          {freeShippingOverCents > 0 && ` Free shipping on orders over ${formatMoney(freeShippingOverCents)}.`}{" "}
+          <a className="pm-note-link" href={`/order?refId=${encodeURIComponent(product.id)}`}>
+            Want it in a different color or size?
+          </a>
+        </p>
+      }
+    />
   );
 }

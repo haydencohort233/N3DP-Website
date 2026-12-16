@@ -4,6 +4,7 @@ import { NavLink } from "react-router-dom";
 import galleryData from "../config/galleryData";
 import GalleryModal from "./GalleryModal";
 import "../css/PhotoGallery.css";
+import OptimizedImage from "./OptimizedImage";
 
 function normalizeArr(v) {
   if (!v) return [];
@@ -199,7 +200,7 @@ export default function PhotoGallery({
           aria-label={`Open photo: ${img.title || "Photo"}`}
         >
             <div className="pg-media">
-              <img src={img.src} alt={img.title || ""} loading="lazy" />
+              <OptimizedImage src={img.src} variant="thumb" alt={img.title || ""} loading="lazy" />
             </div>
 
             <div className="pg-meta">

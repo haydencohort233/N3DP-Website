@@ -1,6 +1,7 @@
 import SEO from "../components/SEO";
 import config from "../config";
 import "../css/About.css";
+import OptimizedImage from "../components/OptimizedImage";
 
 export default function About() {
   const { site } = config;
@@ -9,10 +10,7 @@ export default function About() {
 
   return (
     <main className="about-page">
-      <SEO
-        title={`About — ${config.site.name}`}
-        description="Nashville-based 3D printing and CAD design. Over 1,000 customers served since 2020."
-      />
+      <SEO />
 
       {/* ── Hero ── */}
       <header className="about-hero">
@@ -66,7 +64,7 @@ export default function About() {
         <div className="proof-grid">
           <article className="proof-card">
             <div className="proof-media">
-              <img src={highlightImg} alt="McHenry Museum horse carousel gear" loading="lazy" />
+              <OptimizedImage src={highlightImg} alt="McHenry Museum horse carousel gear" loading="lazy" />
             </div>
             <div className="proof-body">
               <div className="proof-title">The McHenry Museum — Horse Carousel</div>
@@ -78,7 +76,7 @@ export default function About() {
           </article>
           <article className="proof-card">
             <div className="proof-media">
-              <img src={highlightImg2} alt="Candle wick holders for TheSoiCo" loading="lazy" />
+              <OptimizedImage src={highlightImg2} alt="Candle wick holders for TheSoiCo" loading="lazy" />
             </div>
             <div className="proof-body">
               <div className="proof-title">TheSoiCo Candle Co. — Wick Holders</div>

@@ -99,19 +99,6 @@
 }
 
 /* ── Hidden measurement row ── */
-.nav-measure {
-  position: absolute;
-  visibility: hidden;
-  height: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.nav-link-measure {
-  display: inline-block;
-  padding: 10px 14px;
-  font-weight: 500;
-}
 
 /* ── Responsive ── */
 @media (max-width: 868px) {
@@ -128,11 +115,6 @@
   .nav-right {
     display: flex;
     justify-self: end;
-  }
-
-  .nav-right .bh-inline {
-    font-size: 0.72rem;
-    padding: 3px 8px;
   }
 
   /* Show short brand name, hide full */

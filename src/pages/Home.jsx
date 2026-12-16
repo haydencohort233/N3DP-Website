@@ -19,7 +19,7 @@ const HOME_COLUMNS    = { mobile: 2, tablet: 2, desktop: 4 };
 
 export default function Home() {
   const { site } = config;
-  const featuredProducts = useShopProducts({ limit: HOME_LIMIT });
+  const { products: featuredProducts, checkoutEnabled } = useShopProducts({ limit: HOME_LIMIT });
 
   const gridStyle = {
     "--home-cols-mobile":  HOME_COLUMNS.mobile,
@@ -29,11 +29,7 @@ export default function Home() {
 
   return (
     <main className="home" id="about">
-      <SEO
-        title="Nashville 3D Printing & Custom Prints | Nashville3DPrints"
-        description="Quality 3D printing in Nashville, TN. Custom parts, prototypes, figurines and more. 1,000+ customers served since 2020. Get a free quote today!"
-        image="/assets/og-image.png"
-      />
+      <SEO />
 
       {/* ── Shop Section ── */}
       {featuredProducts.length > 0 && (
@@ -54,6 +50,7 @@ export default function Home() {
                 key={product.id}
                 product={product}
                 descLines={HOME_DESC_LINES}
+                checkoutEnabled={checkoutEnabled}
               />
             ))}
           </div>

@@ -1,0 +1,213 @@
+[
+  {
+    "id": "little-tikes-turtle-sandbox",
+    "title": "Little Tike's Turtle Sandbox",
+    "description": "A detailed miniature replica of the classic Little Tikes Turtle Sandbox. A perfect nostalgic gift or desk piece.",
+    "price_cents": 1500,
+    "category": "Retro",
+    "tags": [
+      "Little Tikes",
+      "Turtle Sandbox",
+      "Nostalgia",
+      "Retro Toy",
+      "Desk Decor"
+    ],
+    "badge": null,
+    "featured": true,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/turtlesandbox.jpg",
+        "label": ""
+      }
+    ]
+  },
+  {
+    "id": "soda-can-koozie",
+    "title": "Soda Can Koozie",
+    "description": "An Igloo-style insulated container shaped like a soda can koozie. Keeps your drink cold and looks great doing it.",
+    "price_cents": 1200,
+    "category": "Kitchen",
+    "tags": [
+      "Koozie",
+      "Drink Holder",
+      "Soda Can",
+      "Cooler",
+      "Igloo"
+    ],
+    "badge": null,
+    "featured": false,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/sodakooziecooler.jpg",
+        "label": ""
+      }
+    ]
+  },
+  {
+    "id": "n64-game-tower",
+    "title": "Nintendo 64 Game Tower Storage",
+    "description": "Stackable tower storage built specifically for N64 cartridges. Keeps your collection organized and on display.",
+    "price_cents": 2000,
+    "category": "Nintendo",
+    "tags": [
+      "Nintendo 64",
+      "N64",
+      "Game Storage",
+      "Retro Gaming",
+      "Cartridge Holder"
+    ],
+    "badge": "Best Seller",
+    "featured": false,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/n64tower.jpg",
+        "label": "Front"
+      },
+      {
+        "src": "/assets/shop/n64tower-side.jpg",
+        "label": "Side view"
+      },
+      {
+        "src": "/assets/shop/n64tower-empty.jpg",
+        "label": "Front empty"
+      }
+    ]
+  },
+  {
+    "id": "oreo-stash-container",
+    "title": "Oreo Cookie Stash Container",
+    "description": "A sneaky stash container shaped like an Oreo cookie. Twist the top off to reveal hidden storage inside.",
+    "price_cents": 1000,
+    "category": "Kitchen",
+    "tags": [
+      "Oreo",
+      "Hidden Storage",
+      "Stash Container",
+      "Cookie",
+      "Kitchen"
+    ],
+    "badge": null,
+    "featured": false,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/oreocookie.jpg",
+        "label": ""
+      }
+    ]
+  },
+  {
+    "id": "vhs-display-blockbuster",
+    "title": "Blockbuster VHS Display",
+    "description": "Display your favorite VHS tapes, DVDs, Blu-rays, or movies with this Blockbuster-inspired display stand. Perfect for retro media collectors.",
+    "price_cents": 1200,
+    "category": "Retro",
+    "tags": [
+      "Blockbuster",
+      "VHS",
+      "Retro",
+      "Movie Collection",
+      "Display Stand"
+    ],
+    "badge": null,
+    "featured": false,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/vhsdisplay.jpg",
+        "label": "Empty"
+      },
+      {
+        "src": "/assets/shop/vhsdisplay-vhs.jpg",
+        "label": "With VHS Tape"
+      }
+    ]
+  },
+  {
+    "id": "donkey-kong-pencil-barrel",
+    "title": "Donkey Kong Pencil Holder",
+    "description": "A Donkey Kong barrel-inspired pencil holder designed to organize pens, pencils, markers, and desk accessories.",
+    "price_cents": 2000,
+    "category": "Nintendo",
+    "tags": [
+      "Donkey Kong",
+      "Nintendo",
+      "Desk Organizer",
+      "Pencil Holder",
+      "Gaming",
+      "Gifts"
+    ],
+    "badge": null,
+    "featured": false,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/donkeykongbarrel.jpg",
+        "label": ""
+      }
+    ]
+  },
+  {
+    "id": "gamecube-controller-stand",
+    "title": "GameCube Controller Stand",
+    "description": "A compact display stand designed to safely showcase your Nintendo GameCube controller while keeping your gaming setup organized.",
+    "price_cents": 800,
+    "category": "Nintendo",
+    "tags": [
+      "GameCube",
+      "Nintendo",
+      "Controller Stand",
+      "Gaming Setup",
+      "Retro Gaming"
+    ],
+    "badge": null,
+    "featured": false,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/gc-controller-stand.jpg",
+        "label": ""
+      }
+    ]
+  },
+  {
+    "id": "donkey-kong-bongos",
+    "title": "Donkey Kong Fidget Bongos",
+    "description": "A set of DK Bongos with switches inside to fidget with! These are to relieve stress and strangely keep you focused! Based off DK Bongos for Nintendo GameCube.",
+    "price_cents": 1000,
+    "category": "Nintendo",
+    "tags": [
+      "GameCube",
+      "Nintendo",
+      "Retro Gaming"
+    ],
+    "badge": "NEW",
+    "featured": false,
+    "stock": null,
+    "holidays": [],
+    "photos": [
+      {
+        "src": "/assets/shop/dk-fidget-bongos.jpg",
+        "label": "Front view"
+      },
+      {
+        "src": "/assets/shop/dk-fidget-bongos2.jpg",
+        "label": "View of switches inside bongos"
+      },
+      {
+        "src": "/assets/shop/dk-fidget-bongos3.jpg",
+        "label": "DK with his bongos"
+      }
+    ]
+  }
+]
