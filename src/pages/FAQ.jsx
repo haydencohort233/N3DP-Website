@@ -51,10 +51,7 @@ export default function FAQ() {
 
   return (
     <main className="faq-page">
-      <SEO
-        title={`FAQ — ${config.site.name}`}
-        description="Common questions about pricing, turnaround, materials, and ordering from Nashville 3D Prints."
-      />
+      <SEO />
 
       <header className="faq-header">
         <h1>Frequently Asked Questions</h1>

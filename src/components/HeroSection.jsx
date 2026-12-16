@@ -4,6 +4,7 @@ import heroConfig from "../config/Hero";
 import config from "../config";
 import "../css/HeroSection.css";
 import Button from "./Button";
+import OptimizedImage from "./OptimizedImage";
 
 function useMedia(q, initial = false) {
   const [m, setM] = useState(initial);
@@ -171,14 +172,14 @@ export default function HeroSection({
     >
       <div className="hero__stack" aria-hidden="true">
         {images.map((src, i) => (
-          <img
+          <OptimizedImage
             key={`${src}-${i}`}
             src={src}
             alt=""
             className={`hero__img ${i === index ? "is-visible" : ""}`}
             loading={i === 0 ? "eager" : "lazy"}
             decoding="async"
-            fetchpriority={i === 0 ? "high" : "auto"}
+            fetchPriority={i === 0 ? "high" : "auto"}
           />
         ))}
       </div>

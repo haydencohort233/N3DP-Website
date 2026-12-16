@@ -1,0 +1,44 @@
+# ---------------------------------------------------------------------------
+# Rules to MERGE into the .htaccess in your site's document root on cPanel
+# (usually public_html/.htaccess). Do NOT replace that file — cPanel puts the
+# Node.js app (the /api backend) settings in it.
+#
+# Why: `npm run build` creates a pre-rendered page for every route, product and
+# gallery item (build/shop/index.html, build/shop/n64-game-tower/index.html,
+# build/gallery/mickey-kcup-holder/index.html …) with the right title and link
+# preview. Without these rules LiteSpeed/Apache would redirect /shop -> /shop/
+# (trailing slash), which doesn't match the canonical URLs given to Google.
+#
+# Put this ABOVE your existing "send everything to index.html" rule.
+# ---------------------------------------------------------------------------
+
+DirectorySlash Off
+
+RewriteEngine On
+
+# Never touch the API (handled by the Node.js app)
+RewriteRule ^api/ - [L]
+
+# Serve the pre-rendered page if one exists, with or without a trailing slash:
+#   /shop  /shop/n64-game-tower  /gallery/mickey-kcup-holder  /faq ...
+RewriteCond %{DOCUMENT_ROOT}/$1/index.html -f
+RewriteRule ^((?:shop|gallery)(?:/[a-z0-9-]+)?|order|faq|about)/?$ /$1/index.html [L]
+
+# Everything else that isn't a real file (new products added after the last
+# build, /checkout/success, /admin, ...) goes to the app:
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ /index.html [L]
+
+# Cache: hashed JS/CSS forever, photos for 30 days, HTML always fresh
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(webp|jpg|jpeg|png|ico)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

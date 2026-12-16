@@ -1,20 +1,21 @@
 // src/pages/Gallery.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toSlug } from "./Shop";
 import galleryData from "../config/galleryData";
 import SEO from "../components/SEO";
 import config from "../config";
 import GalleryModal from "../components/GalleryModal";
 import "../css/Gallery.css";
+import OptimizedImage from "../components/OptimizedImage";
 
 export default function Gallery() {
   const [itemsPerPage, setItemsPerPage] = useState(24);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // PhotoViewer
-  const [lightboxEntry, setLightboxEntry] = useState(null);
-  const [photoNotFound, setPhotoNotFound] = useState(false);
+  // Open item comes from the URL: /gallery/<item-id>?photo=<n>
+  const { itemId } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCategories, setSelectedCategories] = useState(() => {
   const category = searchParams.get("category");
@@ -29,7 +30,6 @@ export default function Gallery() {
     setSearchTerm(tag);
     setSelectedCategories([]);
     setCurrentPage(1);
-    setLightboxEntry(null);
   };
 
   // Build category counts from full data
@@ -50,42 +50,7 @@ export default function Gallery() {
         );
   }, [selectedCategories]);
 
-  // 2) Filter by search (title, category, tags only)
-  function buildSearchText(item) {
-    const parts = [];
-
-  // top-level fields
-  parts.push(item.title || "");
-  parts.push(item.category || "");
-  parts.push(item.description || "");
-  if (Array.isArray(item.tags)) parts.push(item.tags.join(" "));
-
-  // per-photo fields (your new system)
-  if (Array.isArray(item.photos)) {
-    for (const p of item.photos) {
-      if (!p) continue;
-      parts.push(p.label || "");
-      parts.push(p.title || "");
-      parts.push(p.description || "");
-      if (Array.isArray(p.tags)) parts.push(p.tags.join(" "));
-    }
-  }
-
-  // optional legacy support: images array (strings/objects)
-  if (Array.isArray(item.images)) {
-    for (const im of item.images) {
-      if (!im) continue;
-      if (typeof im === "string") continue;
-      parts.push(im.label || "");
-      parts.push(im.title || "");
-      parts.push(im.description || "");
-      if (Array.isArray(im.tags)) parts.push(im.tags.join(" "));
-    }
-  }
-
-  return parts.join(" ").toLowerCase();
-}
-
+  // 2) Filter by search (title, category, tags, per-photo fields)
 function normalizePhotosForSearch(item) {
   if (Array.isArray(item.photos) && item.photos.length) {
     return item.photos
@@ -183,17 +148,6 @@ const visibleEntries = filteredEntries.slice(startIndex, startIndex + itemsPerPa
 
   const allSelected = selectedCategories.length === 0;
 
-  // Close viewer whenever the underlying set could change
-  const hasMounted = useRef(false);
-
-  useEffect(() => {
-    if (!hasMounted.current) {
-      hasMounted.current = true;
-      return;
-    }
-    setLightboxEntry(null);
-  }, [selectedCategories, searchTerm, sortOption, itemsPerPage, currentPage]);
-
 useEffect(() => {
   setSearchParams(prev => {
     const next = new URLSearchParams(prev);
@@ -220,43 +174,40 @@ useEffect(() => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isFilterOpen]);
 
-useEffect(() => {
+  // ── Open item (from URL) ──
+  // Popup arrows follow the same order as the grid (sort + search + category)
+  const gridOrder = [];
+  const seen = new Set();
+  for (const e of filteredEntries) {
+    const item = categoryFiltered[e.itemIndex];
+    if (item && !seen.has(item.id)) { seen.add(item.id); gridOrder.push(item); }
+  }
+  const listForModal = itemId && seen.has(itemId) ? gridOrder : galleryData;
+  const openIndex = itemId ? listForModal.findIndex((x) => x.id === itemId) : -1;
+  const openItem = openIndex >= 0 ? listForModal[openIndex] : null;
   const photoParam = searchParams.get("photo");
-  if (!photoParam || !galleryData.length) return;
+  const openPhotoIndex = Number.isInteger(Number(photoParam)) ? Number(photoParam) : 0;
+  const keepCategory = () => (selectedCategories.length === 1 ? `?category=${encodeURIComponent(selectedCategories[0])}` : "");
 
-  const match = galleryData.find(item => toSlug(item.title) === toSlug(photoParam));
-  if (match) {
-    const itemIndex = galleryData.indexOf(match);
-    setLightboxEntry({ itemIndex, photoIndex: 0 });
-  } else {
-    setPhotoNotFound(true);
-    setSearchParams(prev => {
+  const openEntry = (item, photoIndex = 0) => {
+    const params = new URLSearchParams();
+    if (selectedCategories.length === 1) params.set("category", selectedCategories[0]);
+    if (photoIndex) params.set("photo", String(photoIndex));
+    const qs = params.toString();
+    navigate(`/gallery/${item.id}${qs ? `?${qs}` : ""}`);
+  };
+
+  const closeEntry = () => navigate(`/gallery${keepCategory()}`);
+
+  const setPhotoInUrl = (i) => {
+    if ((Number(searchParams.get("photo")) || 0) === i) return;
+    setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      next.delete("photo");
+      if (i) next.set("photo", String(i));
+      else next.delete("photo");
       return next;
     }, { replace: true });
-  }
-}, []); // ← empty array, runs once on mount only
-
-// Add this effect to keep URL in sync:
-useEffect(() => {
-  if (lightboxEntry !== null) {
-    const item = galleryData[lightboxEntry.itemIndex];
-    if (item) {
-      setSearchParams(prev => {
-        const next = new URLSearchParams(prev); // preserve ?category=
-        next.set("photo", toSlug(item.title));
-        return next;
-      }, { replace: true });
-    }
-  } else {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      next.delete("photo");
-      return next;
-    }, { replace: true });
-  }
-}, [lightboxEntry]);
+  };
 
   const toggleCategory = (cat) => {
     setSelectedCategories((prev) => {
@@ -271,34 +222,38 @@ useEffect(() => {
     setCurrentPage(1);
   };
 
+  // Old share links: /gallery?photo=title-slug  ->  /gallery/<id>
+  if (!itemId && photoParam && !/^d+$/.test(photoParam)) {
+    const match = galleryData.find((item) => toSlug(item.title) === toSlug(photoParam));
+    return <Navigate to={match ? `/gallery/${match.id}` : "/gallery"} replace />;
+  }
+  const itemNotFound = itemId && !openItem;
+
   return (
     <main className="gallery-page">
     <SEO
       title={
-        lightboxEntry !== null && galleryData[lightboxEntry.itemIndex]
-          ? `${galleryData[lightboxEntry.itemIndex].title} — ${config.site.name}`
+        openItem
+          ? `${openItem.title} — ${config.site.name}`
           : selectedCategories.length === 1
             ? `${selectedCategories[0]} 3D Prints — ${config.site.name}`
-            : `Gallery — ${config.site.name}`
+            : undefined
       }
       description={
-        lightboxEntry !== null && galleryData[lightboxEntry.itemIndex]
-          ? galleryData[lightboxEntry.itemIndex].description
+        openItem
+          ? openItem.description
           : selectedCategories.length === 1
             ? `Browse our ${selectedCategories[0]} 3D printed creations.`
-            : "Browse recent 3D prints and prototypes from our Nashville shop."
+            : undefined
       }
-      image={
-        lightboxEntry !== null && galleryData[lightboxEntry.itemIndex]
-          ? galleryData[lightboxEntry.itemIndex].src
-          : undefined
-      }
+      image={openItem ? (openItem.photos?.[openPhotoIndex]?.src || openItem.src) : undefined}
+      noindex={!!itemNotFound}
     />
     <h1>Gallery</h1>
-    {photoNotFound && (
+    {itemNotFound && (
       <div className="gallery-not-found">
         <span>That photo wasn't found — it may have been removed or renamed.</span>
-        <button onClick={() => setPhotoNotFound(false)}>✕</button>
+        <button onClick={() => navigate("/gallery", { replace: true })}>✕</button>
       </div>
     )}
 
@@ -443,13 +398,10 @@ useEffect(() => {
         <div
           key={e.key}
           className="gallery-item"
-          onClick={() => {
-            setLightboxEntry(e);
-            setPhotoNotFound(false);
-          }}
+          onClick={() => openEntry(categoryFiltered[e.itemIndex], e.photoIndex)}
         >
           <div className="gallery-image-wrapper">
-            <img src={e.displaySrc} alt={e.displayTitle} loading="lazy" />
+            <OptimizedImage src={e.displaySrc} variant="thumb" alt={e.displayTitle} loading="lazy" />
           </div>
           <div className="gallery-title">{e.displayTitle}</div>
         </div>
@@ -469,22 +421,20 @@ useEffect(() => {
         ))}
       </div>
 
-{lightboxEntry !== null && (
-  <GalleryModal
-    images={categoryFiltered}
-    index={lightboxEntry?.itemIndex ?? null}
-      initialPhotoIndex={lightboxEntry?.photoIndex ?? 0}
-      onClose={() => setLightboxEntry(null)}
-      onIndexChange={(newItemIndex) => {
-        // when they arrow next/prev item, start on the first photo
-        setLightboxEntry({ itemIndex: newItemIndex, photoIndex: 0 });
-      }}
-      allowTagClick
-      onTagClick={handleTagClick}
-      quoteTo="/order"
-      quoteButtonLabel="Order"
-    />
-    )}
+      {openItem && (
+        <GalleryModal
+          images={listForModal}
+          index={openIndex}
+          initialPhotoIndex={openPhotoIndex}
+          onClose={closeEntry}
+          onIndexChange={(i) => openEntry(listForModal[i], 0)}
+          onPhotoChange={setPhotoInUrl}
+          allowTagClick
+          onTagClick={handleTagClick}
+          quoteTo="/order"
+          quoteButtonLabel="Order"
+        />
+      )}
     </main>
   );
 }

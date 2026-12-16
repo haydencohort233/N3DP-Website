@@ -1,15 +1,15 @@
 // src/hooks/useShopProducts.js
 // ---------------------------------------------------------------------------
 // Handles all product sorting and holiday filtering logic.
-// Use this in Shop.jsx and Home.jsx instead of importing productsData directly.
+// Products come from the API (managed in /admin) via ShopContext.
 //
 // Usage:
-//   const products = useShopProducts();
-//   const products = useShopProducts({ limit: 4 });
+//   const { products, loading, error } = useShopProducts();
+//   const { products } = useShopProducts({ limit: 4 });
 // ---------------------------------------------------------------------------
 
 import { useMemo } from "react";
-import productsData from "../config/productsData";
+import { useShopData } from "../context/ShopContext";
 
 // ---------------------------------------------------------------------------
 // Holiday windows — each holiday shows items 3 weeks (21 days) before
@@ -46,12 +46,6 @@ function getNthWeekday(year, month, weekday, n) {
   }
 }
 
-function getLastWeekday(year, month, weekday) {
-  const d = new Date(year, month, 0); // last day of month
-  while (d.getDay() !== weekday) d.setDate(d.getDate() - 1);
-  return new Date(d);
-}
-
 // Approximate Easter (Meeus/Jones/Butcher algorithm)
 function getEaster(year) {
   const a = year % 19;
@@ -81,27 +75,27 @@ function getDynamicHoliday(key, year) {
   }
 }
 
-function getHolidayDate(key) {
-  const now = new Date();
-  const year = now.getFullYear();
+function getHolidayDate(key, year) {
   const fixed = HOLIDAY_DATES[key];
   if (fixed === undefined) return null;
   if (fixed === null) return getDynamicHoliday(key, year);
   return new Date(year, fixed[0] - 1, fixed[1]);
 }
 
-function isHolidayActive(key) {
-  const holiday = getHolidayDate(key);
-  if (!holiday) return false;
-
-  const now = new Date();
+export function isHolidayActive(key, now = new Date()) {
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const windowStart = new Date(holiday);
-  windowStart.setDate(windowStart.getDate() - LEAD_DAYS);
-  const windowEnd = new Date(holiday);
-  windowEnd.setDate(windowEnd.getDate() + 1); // day after holiday
 
-  return todayMidnight >= windowStart && todayMidnight < windowEnd;
+  // Check this year's AND next year's date, so a holiday early in the year
+  // (New Year's) still shows during its lead-up in December.
+  return [now.getFullYear(), now.getFullYear() + 1].some((year) => {
+    const holiday = getHolidayDate(key, year);
+    if (!holiday) return false;
+    const windowStart = new Date(holiday);
+    windowStart.setDate(windowStart.getDate() - LEAD_DAYS);
+    const windowEnd = new Date(holiday);
+    windowEnd.setDate(windowEnd.getDate() + 1); // day after holiday
+    return todayMidnight >= windowStart && todayMidnight < windowEnd;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -125,11 +119,14 @@ function sortProducts(products) {
     const pb = b.badge != null ? (BADGE_PRIORITY[b.badge] ?? 10) : 99;
     if (pa !== pb) return pa - pb;
 
-    // 3. in-stock before out-of-stock
-    if (a.inStock && !b.inStock) return -1;
-    if (!a.inStock && b.inStock) return 1;
+    // 3. in-stock before out-of-stock (stock null = made to order = available)
+    const ia = a.stock !== 0;
+    const ib = b.stock !== 0;
+    if (ia && !ib) return -1;
+    if (!ia && ib) return 1;
 
-    return 0;
+    // 4. order set in the admin
+    return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
   });
 }
 
@@ -137,9 +134,10 @@ function sortProducts(products) {
 // Main hook
 // ---------------------------------------------------------------------------
 export default function useShopProducts({ limit } = {}) {
-  return useMemo(() => {
+  const { products: all, loading, error, checkoutEnabled } = useShopData();
+  const products = useMemo(() => {
     // 1. Filter by holiday visibility
-    const visible = productsData.filter((p) => {
+    const visible = all.filter((p) => {
       const h = p.holidays;
       if (!h || h.length === 0) return true; // always visible
       // Show if ANY of its holidays are currently active
@@ -152,7 +150,9 @@ export default function useShopProducts({ limit } = {}) {
     // 3. Limit
     if (typeof limit === "number" && limit > 0) return sorted.slice(0, limit);
     return sorted;
-  }, [limit]);
+  }, [all, limit]);
+
+  return { products, loading, error, checkoutEnabled };
 }
 
 // Also export helper so Shop.jsx can show a "holiday items coming soon" note

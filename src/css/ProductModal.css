@@ -562,3 +562,28 @@
 .pm-btn--share:hover {
   background: var(--surface);
 }
+/* ── Product mode: price / stock / quantity row ── */
+.pm-buy-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 4px;
+}
+.pm-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: auto;
+}
+.pm-qty select {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--surface-2);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font: inherit;
+}

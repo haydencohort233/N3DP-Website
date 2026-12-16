@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /checkout/
+
+Sitemap: https://nashville3dprints.com/sitemap.xml

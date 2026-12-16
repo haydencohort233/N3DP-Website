@@ -6,8 +6,9 @@ import SEO from "../components/SEO";
 import seoConfig from "../config/Seo";
 import config from "../config";
 import galleryData from "../config/galleryData";
-import productsData from "../config/productsData";
+import { useShopData } from "../context/ShopContext";
 import "../css/Contact.css";
+import OptimizedImage from "../components/OptimizedImage";
 
 function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n));
@@ -44,15 +45,15 @@ function normalizePhotos(item) {
   return [];
 }
 
-function findItem(refId) {
-  return (
-    galleryData.find((x) => String(x.id) === String(refId)) ||
-    productsData.find((x) => String(x.id) === String(refId)) ||
-    null
-  );
+function findItem(refId, products) {
+  const g = galleryData.find((x) => String(x.id) === String(refId));
+  if (g) return { item: g, type: "gallery" };
+  const p = products.find((x) => String(x.id) === String(refId));
+  if (p) return { item: p, type: "product" };
+  return { item: null, type: "" };
 }
 
-function getRefFromParams(params) {
+function getRefFromParams(params, products) {
   const refId = params.get("refId") || "";
   const rawIndex = params.get("refPhotoIndex");
   const refPhotoIndex = Number.isFinite(Number(rawIndex)) ? Number(rawIndex) : 0;
@@ -61,9 +62,9 @@ function getRefFromParams(params) {
     return { hasRef: false, refId: "", refPhotoIndex: 0, refName: "", refSrc: "", refPhotoLabel: "", refTags: [] };
   }
 
-  const item = findItem(refId);
+  const { item, type } = findItem(refId, products);
   if (!item) {
-    return { hasRef: true, refId, refPhotoIndex: 0, refName: "", refSrc: "", refPhotoLabel: "", refTags: [] };
+    return { hasRef: true, refId, refType: "gallery", refPhotoIndex: 0, refName: "", refSrc: "", refPhotoLabel: "", refTags: [] };
   }
 
   const photos = normalizePhotos(item);
@@ -73,6 +74,7 @@ function getRefFromParams(params) {
   return {
     hasRef: true,
     refId,
+    refType: type,
     refPhotoIndex: idx,
     refName: p?.title?.trim() || item.title || "",
     refSrc: p?.src || item.src || "",
@@ -104,7 +106,8 @@ export default function Contact() {
   const navigate = useNavigate();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const ref = useMemo(() => getRefFromParams(searchParams), [searchParams]);
+  const { products } = useShopData();
+  const ref = useMemo(() => getRefFromParams(searchParams, products), [searchParams, products]);
 
   // Context: "customize" when arriving from a product, "quote" when arriving directly
   const isCustomize = ref.hasRef;
@@ -145,7 +148,7 @@ export default function Contact() {
   }, [ref.hasRef]);
 
   // --- Turnstile ---
-  const TURNSTILE_SITE_KEY = process.env.REACT_APP_TURNSTILE_SITE_KEY || "";
+  const TURNSTILE_SITE_KEY = import.meta.env.REACT_APP_TURNSTILE_SITE_KEY || "";
   const turnstileElRef = useRef(null);
   const turnstileWidgetIdRef = useRef(null);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -257,7 +260,7 @@ export default function Contact() {
       quantity: qtyParsed,
       deadline,
       message: finalMsg,
-      ref_type: ref.hasRef ? "gallery" : null,
+      ref_type: ref.hasRef ? ref.refType : null,
       ref_id: ref.refId || null,
       ref_name: ref.refName || null,
       ref_src: ref.refSrc || null,
@@ -280,7 +283,11 @@ export default function Contact() {
         for (const f of files.slice(0, 5)) fd.append("files", f);
         const uploadUrl = API_BASE ? `${API_BASE}/api/quotes/${quoteId}/files` : `/api/quotes/${quoteId}/files`;
         try {
-          const upRes = await fetch(uploadUrl, { method: "POST", body: fd });
+          const upRes = await fetch(uploadUrl, {
+            method: "POST",
+            headers: { "X-Upload-Token": data?.uploadToken || "" },
+            body: fd,
+          });
           const upText = await upRes.text();
           let upData = {};
           try { upData = JSON.parse(upText); } catch {}
@@ -370,10 +377,10 @@ export default function Contact() {
   return (
     <main className="contact-page">
       <SEO
-        title={`${pageTitle} — ${site.name}`}
+        title={isCustomize ? `${pageTitle} — ${site.name}` : undefined}
         description={isCustomize
-          ? "Customize a 3D printed item from Nashville 3D Prints. Tell us your changes and we'll get started."
-          : "Request a detailed 3D printing quote in Nashville. Share dimensions, material, and specs — we'll reply with pricing."}
+          ? "Customize a 3D printed item from Nashville3DPrints. Tell us your changes and we'll get started."
+          : undefined}
       />
 
       <header className="contact-hero">
@@ -398,7 +405,7 @@ export default function Contact() {
                   onClick={() => setRefExpanded((v) => !v)}
                   aria-label={refExpanded ? "Hide reference image" : "View reference image"}
                 >
-                  <img src={ref.refSrc} alt={ref.refName || "Reference"} loading="lazy" />
+                  <OptimizedImage src={ref.refSrc} variant="thumb" alt={ref.refName || "Reference"} loading="lazy" />
                 </button>
               ) : (
                 <div className="contact-ref-thumb contact-ref-thumb--empty" aria-hidden="true" />
@@ -430,7 +437,7 @@ export default function Contact() {
 
             {ref.refSrc && refExpanded && (
               <div className="contact-ref-expanded">
-                <img src={ref.refSrc} alt={ref.refName || "Reference"} loading="lazy" />
+                <OptimizedImage src={ref.refSrc} alt={ref.refName || "Reference"} loading="lazy" />
               </div>
             )}
 

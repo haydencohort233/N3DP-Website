@@ -164,3 +164,37 @@
     padding: 0 16px 32px;
   }
 }
+/* ── Category filter chips ── */
+.shop-cats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 18px;
+  max-width: 1200px;
+  padding: 0 16px;
+}
+.shop-cat {
+  border: 1px solid var(--surface-2);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shop-cat span { color: var(--muted); font-weight: 500; margin-left: 4px; }
+.shop-cat.is-active { background: var(--accent); border-color: var(--accent); color: var(--brand-contrast); }
+.shop-cat.is-active span { color: inherit; opacity: 0.8; }
+
+/* ── Loading placeholders ── */
+.shop-skeleton {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius);
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
+  background-size: 300% 100%;
+  animation: shop-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes shop-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }

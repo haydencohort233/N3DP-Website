@@ -10,22 +10,5 @@
 }
 
 /* Primary */
-.btn-primary {
-  background: var(--accent);
-  color: #fff;
-}
-.btn-primary:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
 
 /* Secondary */
-.btn-secondary {
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--nav-border);
-}
-.btn-secondary:hover {
-  background: var(--accent);
-  color: #fff;
-}

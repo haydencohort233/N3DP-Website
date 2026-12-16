@@ -1,0 +1,305 @@
+// backend/routes/admin.js — everything behind the admin login
+import express from "express";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+import crypto from "crypto";
+import { pool, parseJson } from "../lib/db.js";
+import {
+  rateLimit, checkAdminPassword, adminConfigured, makeAdminToken, requireAdmin,
+} from "../lib/security.js";
+import { rowToProduct, getSettings } from "../lib/shop.js";
+import { purgeOldQuoteFiles } from "../lib/retention.js";
+import { QUOTE_UPLOAD_DIR, PRODUCT_MEDIA_DIR, QUOTE_FILE_RETENTION_DAYS } from "../lib/paths.js";
+
+const router = express.Router();
+
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: "Too many login attempts. Try again in 15 minutes." });
+
+const QUOTE_STATUSES = ["new", "contacted", "quoted", "in_progress", "completed", "declined", "spam"];
+const ORDER_STATUSES = ["pending", "paid", "shipped", "cancelled", "expired"];
+
+const asyncRoute = (fn) => (req, res) =>
+  fn(req, res).catch((e) => {
+    console.error(`[admin] ${req.method} ${req.path}:`, e.message);
+    res.status(500).json({ ok: false, error: "Something went wrong." });
+  });
+
+// ---- Login ----
+router.post("/login", loginLimiter, (req, res) => {
+  if (!adminConfigured()) {
+    return res.status(503).json({ ok: false, error: "Admin isn't set up yet: add ADMIN_PASSWORD_HASH to the backend environment." });
+  }
+  if (!checkAdminPassword(req.body?.password)) {
+    return res.status(401).json({ ok: false, error: "Wrong password." });
+  }
+  res.json({ ok: true, token: makeAdminToken() });
+});
+
+router.use(requireAdmin);
+
+// ---- Dashboard counts ----
+router.get("/summary", asyncRoute(async (req, res) => {
+  purgeOldQuoteFiles().catch(() => {});
+  const [[q]] = await pool.query("SELECT COUNT(*) AS n FROM quotes WHERE status = 'new'");
+  const [[o]] = await pool.query("SELECT COUNT(*) AS n FROM orders WHERE status = 'paid'");
+  const [[lowStock]] = await pool.query("SELECT COUNT(*) AS n FROM products WHERE active = 1 AND stock IS NOT NULL AND stock <= 2");
+  res.json({ ok: true, newQuotes: Number(q.n), ordersToShip: Number(o.n), lowStock: Number(lowStock.n) });
+}));
+
+// ---- Quotes ----
+router.get("/quotes", asyncRoute(async (req, res) => {
+  purgeOldQuoteFiles().catch(() => {});
+  const status = String(req.query.status || "");
+  const search = String(req.query.q || "").trim();
+  const where = [];
+  const params = [];
+  if (status === "open") where.push("q.status NOT IN ('completed','declined','spam')");
+  else if (QUOTE_STATUSES.includes(status)) { where.push("q.status = ?"); params.push(status); }
+  if (search) {
+    where.push("(q.name LIKE ? OR q.email LIKE ? OR q.message LIKE ? OR q.ref_name LIKE ? OR q.id = ?)");
+    const like = `%${search}%`;
+    params.push(like, like, like, like, Number(search) || 0);
+  }
+  const [rows] = await pool.query(
+    `SELECT q.id, q.name, q.email, q.status, q.ref_name, q.created_at, q.preserve_files,
+            LEFT(q.message, 160) AS preview,
+            (SELECT COUNT(*) FROM quote_files f WHERE f.quote_id = q.id AND f.deleted_at IS NULL) AS file_count
+     FROM quotes q ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+     ORDER BY q.id DESC LIMIT 200`,
+    params
+  );
+  res.json({ ok: true, quotes: rows, statuses: QUOTE_STATUSES });
+}));
+
+router.get("/quotes/:id", asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  const [[quote]] = await pool.query("SELECT * FROM quotes WHERE id = ?", [id]);
+  if (!quote) return res.status(404).json({ ok: false, error: "Quote not found" });
+  const [files] = await pool.query(
+    `SELECT id, original_name, mime_type, size_bytes, uploaded_at, deleted_at,
+            (uploaded_at + INTERVAL ? DAY) AS delete_after
+     FROM quote_files WHERE quote_id = ? ORDER BY id`,
+    [QUOTE_FILE_RETENTION_DAYS, id]
+  );
+  res.json({ ok: true, quote, files, retentionDays: QUOTE_FILE_RETENTION_DAYS, statuses: QUOTE_STATUSES });
+}));
+
+router.patch("/quotes/:id", asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  const sets = [];
+  const params = [];
+  const b = req.body || {};
+  if (b.status !== undefined) {
+    if (!QUOTE_STATUSES.includes(b.status)) return res.status(400).json({ ok: false, error: "Invalid status" });
+    sets.push("status = ?"); params.push(b.status);
+  }
+  if (b.admin_notes !== undefined) { sets.push("admin_notes = ?"); params.push(String(b.admin_notes).slice(0, 10000)); }
+  if (b.preserve_files !== undefined) { sets.push("preserve_files = ?"); params.push(b.preserve_files ? 1 : 0); }
+  if (!sets.length) return res.status(400).json({ ok: false, error: "Nothing to update" });
+  params.push(id);
+  await pool.execute(`UPDATE quotes SET ${sets.join(", ")} WHERE id = ?`, params);
+  res.json({ ok: true });
+}));
+
+router.delete("/quotes/:id", asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  const [files] = await pool.query("SELECT stored_name FROM quote_files WHERE quote_id = ?", [id]);
+  for (const f of files) {
+    try { fs.unlinkSync(path.join(QUOTE_UPLOAD_DIR, f.stored_name)); } catch {}
+  }
+  await pool.execute("DELETE FROM quote_files WHERE quote_id = ?", [id]);
+  await pool.execute("DELETE FROM quotes WHERE id = ?", [id]);
+  res.json({ ok: true });
+}));
+
+router.get("/quotes/:id/files/:fileId", asyncRoute(async (req, res) => {
+  const [[f]] = await pool.query(
+    "SELECT original_name, stored_name, deleted_at FROM quote_files WHERE id = ? AND quote_id = ?",
+    [Number(req.params.fileId), Number(req.params.id)]
+  );
+  if (!f) return res.status(404).json({ ok: false, error: "File not found" });
+  if (f.deleted_at) return res.status(410).json({ ok: false, error: "This file was automatically deleted." });
+  res.download(path.join(QUOTE_UPLOAD_DIR, f.stored_name), f.original_name);
+}));
+
+// ---- Products ----
+const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function productFromBody(b) {
+  const price = Number(b.price);
+  const stock = b.stock === "" || b.stock == null ? null : Math.max(0, Math.floor(Number(b.stock)));
+  const list = (v) => (Array.isArray(v) ? v : String(v || "").split(","))
+    .map((s) => String(s).trim()).filter(Boolean).slice(0, 30);
+  const photos = (Array.isArray(b.photos) ? b.photos : [])
+    .filter((p) => p && typeof p.src === "string" && p.src.startsWith("/"))
+    .map((p) => ({ src: p.src.slice(0, 500), label: String(p.label || "").slice(0, 80) }))
+    .slice(0, 12);
+
+  const errors = [];
+  if (!String(b.title || "").trim()) errors.push("Title is required.");
+  if (!Number.isFinite(price) || price < 0.5) errors.push("Price must be at least $0.50.");
+  if (stock !== null && !Number.isFinite(stock)) errors.push("Stock must be a number or blank.");
+  if (!photos.length) errors.push("Add at least one photo.");
+
+  return {
+    errors,
+    values: {
+      title: String(b.title || "").trim().slice(0, 200),
+      description: String(b.description || "").trim().slice(0, 5000),
+      price_cents: Math.round(price * 100),
+      category: String(b.category || "").trim().slice(0, 80) || null,
+      tags: JSON.stringify(list(b.tags)),
+      badge: String(b.badge || "").trim().slice(0, 40) || null,
+      featured: b.featured ? 1 : 0,
+      active: b.active === false ? 0 : 1,
+      stock,
+      holidays: JSON.stringify(list(b.holidays)),
+      photos: JSON.stringify(photos),
+      sort_order: Number.isFinite(Number(b.sortOrder)) ? Math.floor(Number(b.sortOrder)) : 0,
+    },
+  };
+}
+
+function deleteUnusedMedia(oldPhotos, newPhotos) {
+  const keep = new Set(newPhotos.map((p) => p.src));
+  for (const p of oldPhotos) {
+    if (keep.has(p.src) || !p.src.startsWith("/api/media/products/")) continue;
+    const name = path.basename(p.src);
+    for (const f of [name, name.replace(/\.(webp|jpg)$/, "-thumb.$1")]) {
+      try { fs.unlinkSync(path.join(PRODUCT_MEDIA_DIR, f)); } catch {}
+    }
+  }
+}
+
+router.get("/products", asyncRoute(async (req, res) => {
+  const [rows] = await pool.query("SELECT * FROM products ORDER BY sort_order ASC, created_at DESC");
+  res.json({ ok: true, products: rows.map(rowToProduct) });
+}));
+
+router.post("/products", asyncRoute(async (req, res) => {
+  const id = String(req.body?.id || "").trim().toLowerCase();
+  if (!ID_RE.test(id) || id.length > 80) {
+    return res.status(400).json({ ok: false, error: "URL name must be lowercase letters, numbers and dashes (e.g. n64-game-tower)." });
+  }
+  const { errors, values: v } = productFromBody(req.body || {});
+  if (errors.length) return res.status(400).json({ ok: false, error: errors.join(" ") });
+  try {
+    await pool.execute(
+      `INSERT INTO products (id, title, description, price_cents, category, tags, badge, featured, active, stock, holidays, photos, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, v.title, v.description, v.price_cents, v.category, v.tags, v.badge, v.featured, v.active, v.stock, v.holidays, v.photos, v.sort_order]
+    );
+  } catch (e) {
+    if (e.code === "ER_DUP_ENTRY") return res.status(409).json({ ok: false, error: "A product with that URL name already exists." });
+    throw e;
+  }
+  res.json({ ok: true, id });
+}));
+
+router.put("/products/:id", asyncRoute(async (req, res) => {
+  const id = String(req.params.id);
+  const [[existing]] = await pool.query("SELECT photos FROM products WHERE id = ?", [id]);
+  if (!existing) return res.status(404).json({ ok: false, error: "Product not found" });
+  const { errors, values: v } = productFromBody(req.body || {});
+  if (errors.length) return res.status(400).json({ ok: false, error: errors.join(" ") });
+  await pool.execute(
+    `UPDATE products SET title=?, description=?, price_cents=?, category=?, tags=?, badge=?, featured=?, active=?, stock=?, holidays=?, photos=?, sort_order=?
+     WHERE id = ?`,
+    [v.title, v.description, v.price_cents, v.category, v.tags, v.badge, v.featured, v.active, v.stock, v.holidays, v.photos, v.sort_order, id]
+  );
+  deleteUnusedMedia(parseJson(existing.photos, []), JSON.parse(v.photos));
+  res.json({ ok: true });
+}));
+
+router.delete("/products/:id", asyncRoute(async (req, res) => {
+  const id = String(req.params.id);
+  const [[existing]] = await pool.query("SELECT photos FROM products WHERE id = ?", [id]);
+  if (!existing) return res.status(404).json({ ok: false, error: "Product not found" });
+  await pool.execute("DELETE FROM products WHERE id = ?", [id]);
+  deleteUnusedMedia(parseJson(existing.photos, []), []);
+  res.json({ ok: true });
+}));
+
+// Product photos arrive already resized to WebP by the admin page (full + thumb).
+const mediaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 2, fileSize: 8 * 1024 * 1024 },
+});
+
+router.post("/media", mediaUpload.fields([{ name: "full", maxCount: 1 }, { name: "thumb", maxCount: 1 }]), asyncRoute(async (req, res) => {
+  const full = req.files?.full?.[0];
+  const thumb = req.files?.thumb?.[0];
+  // WebP normally; JPEG from browsers that can't make WebP (iPhone Safari)
+  const kind = (f) => {
+    if (!f) return null;
+    const b = f.buffer;
+    if (b.slice(0, 4).toString() === "RIFF" && b.slice(8, 12).toString() === "WEBP") return "webp";
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+    return null;
+  };
+  const ext = kind(full);
+  if (!ext || kind(thumb) !== ext) return res.status(400).json({ ok: false, error: "Expected WebP or JPEG images." });
+
+  const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
+  fs.writeFileSync(path.join(PRODUCT_MEDIA_DIR, `${name}.${ext}`), full.buffer);
+  fs.writeFileSync(path.join(PRODUCT_MEDIA_DIR, `${name}-thumb.${ext}`), thumb.buffer);
+  res.json({ ok: true, src: `/api/media/products/${name}.${ext}` });
+}));
+
+// ---- Orders ----
+router.get("/orders", asyncRoute(async (req, res) => {
+  const status = String(req.query.status || "");
+  const where = ORDER_STATUSES.includes(status) ? "WHERE status = ?" : "WHERE status <> 'expired'";
+  const [rows] = await pool.query(
+    `SELECT * FROM orders ${where} ORDER BY id DESC LIMIT 200`,
+    ORDER_STATUSES.includes(status) ? [status] : []
+  );
+  res.json({
+    ok: true,
+    statuses: ORDER_STATUSES,
+    orders: rows.map((o) => ({
+      ...o,
+      items: parseJson(o.items, []),
+      shipping_address: parseJson(o.shipping_address, null),
+    })),
+  });
+}));
+
+router.patch("/orders/:id", asyncRoute(async (req, res) => {
+  const b = req.body || {};
+  const sets = [];
+  const params = [];
+  if (b.status !== undefined) {
+    if (!ORDER_STATUSES.includes(b.status)) return res.status(400).json({ ok: false, error: "Invalid status" });
+    sets.push("status = ?"); params.push(b.status);
+    if (b.status === "shipped") sets.push("shipped_at = COALESCE(shipped_at, NOW())");
+  }
+  if (b.tracking !== undefined) { sets.push("tracking = ?"); params.push(String(b.tracking).slice(0, 255)); }
+  if (b.admin_notes !== undefined) { sets.push("admin_notes = ?"); params.push(String(b.admin_notes).slice(0, 10000)); }
+  if (!sets.length) return res.status(400).json({ ok: false, error: "Nothing to update" });
+  params.push(Number(req.params.id));
+  await pool.execute(`UPDATE orders SET ${sets.join(", ")} WHERE id = ?`, params);
+  res.json({ ok: true });
+}));
+
+// ---- Settings ----
+router.get("/settings", asyncRoute(async (req, res) => {
+  res.json({ ok: true, settings: await getSettings() });
+}));
+
+router.put("/settings", asyncRoute(async (req, res) => {
+  const b = req.body || {};
+  const cents = (v) => Math.max(0, Math.round(Number(v || 0) * 100));
+  const values = {
+    shipping_flat_cents: String(cents(b.shippingFlat)),
+    free_shipping_over_cents: String(cents(b.freeShippingOver)),
+    shipping_note: String(b.shippingNote || "").slice(0, 300),
+  };
+  for (const [k, v] of Object.entries(values)) {
+    await pool.execute("INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [k, v]);
+  }
+  res.json({ ok: true, settings: await getSettings() });
+}));
+
+export default router;

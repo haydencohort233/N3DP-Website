@@ -1,9 +1,11 @@
 // src/components/GalleryModal.jsx
-// Gallery lightbox built on the same layout as ProductModal.
-// Reuses ProductModal.css — no new stylesheet needed.
+// Shared lightbox for gallery items AND shop products (ProductModal.css).
+// Products pass renderDetails/renderPrimary/note to show price, stock and
+// Add to Cart instead of the gallery's "Order" button.
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import "../css/ProductModal.css";
+import OptimizedImage from "./OptimizedImage";
 
 function normalizePhotos(item) {
   if (!item) return [];
@@ -50,7 +52,11 @@ export default function GalleryModal({
   // Quote config
   quoteTo = "/order",
   quoteButtonLabel = "Request This",
-  quoteAction = null, // if set, opens this URL directly instead of quote form
+  // Product mode overrides
+  renderDetails = null, // (item) => node shown above the buttons
+  renderPrimary = null, // (item) => node replacing the Order button
+  note,                 // node replacing the delivery note (null hides it)
+  onPhotoChange,        // (photoIndex) => void — keeps ?photo= in the URL
 }) {
   const navigate = useNavigate();
   const closeBtnRef = useRef(null);
@@ -97,16 +103,13 @@ export default function GalleryModal({
   const goNext = () => { if (canNext) onIndexChange?.(safeIndex + 1); };
   const goPrev = () => { if (canPrev) onIndexChange?.(safeIndex - 1); };
 
+  useEffect(() => {
+    if (item) onPhotoChange?.(safePhotoIdx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [safePhotoIdx]);
+
   const goToQuote = () => {
     if (!item || !isQuotable) return;
-    if (quoteAction) {
-      const a = document.createElement("a");
-      a.href = quoteAction;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.click();
-      return;
-    }
     const params = new URLSearchParams();
     params.set("refId", String(item.id));
     params.set("refPhotoIndex", String(safePhotoIdx));
@@ -198,7 +201,7 @@ const copyToClipboard = (url) => {
         {/* ── Image side ── */}
         <div className="pm-img-side">
           <div className="pm-img-wrap">
-            <img src={activeSrc} alt={displayTitle} className="pm-img" decoding="async" />
+            <OptimizedImage src={activeSrc} alt={displayTitle} className="pm-img" decoding="async" />
 
             {/* Prev/next ITEM navigation — on image edges */}
             {canPrev && (
@@ -231,7 +234,7 @@ const copyToClipboard = (url) => {
                       aria-label={p.label || `Photo ${i + 1}`}
                       title={p.label || `Photo ${i + 1}`}
                     >
-                      <img src={p.src} alt={p.label || ""} loading="lazy" />
+                      <OptimizedImage src={p.src} variant="thumb" alt={p.label || ""} loading="lazy" />
                     </button>
                   ))}
                 </div>
@@ -246,9 +249,11 @@ const copyToClipboard = (url) => {
             )}
 
             {/* Counter — overlaid bottom right */}
-            <div className="pm-gallery-counter">
-              {safeIndex + 1} / {len}
-            </div>
+            {len > 1 && (
+              <div className="pm-gallery-counter">
+                {safeIndex + 1} / {len}
+              </div>
+            )}
           </div>
         </div>
 
@@ -297,21 +302,27 @@ const copyToClipboard = (url) => {
             </div>
           )}
 
-        <div className="pm-actions">
-        <button
-            className={`pm-btn pm-btn--buy${!isQuotable ? " pm-btn--disabled" : ""}`}
-            onClick={goToQuote}
-            disabled={!isQuotable}
-        >
-            {isQuotable ? quoteButtonLabel : "Unavailable"}
-        </button>
+          {renderDetails?.(item)}
 
-        <button className="pm-btn pm-btn--share" onClick={handleShare}>
-            {copied ? "✓ Copied" : "⬆ Share"}
-        </button>
-        </div>
+          <div className="pm-actions">
+            {renderPrimary ? (
+              renderPrimary(item)
+            ) : (
+              <button
+                className={`pm-btn pm-btn--buy${!isQuotable ? " pm-btn--disabled" : ""}`}
+                onClick={goToQuote}
+                disabled={!isQuotable}
+              >
+                {isQuotable ? quoteButtonLabel : "Unavailable"}
+              </button>
+            )}
 
-          {isQuotable && (
+            <button className="pm-btn pm-btn--share" onClick={handleShare}>
+              {copied ? "✓ Copied" : "⬆ Share"}
+            </button>
+          </div>
+
+          {note !== undefined ? note : isQuotable && (
             <p className="pm-note">
               Items arrive in 3-5 Business Days once shipped.
             </p>
