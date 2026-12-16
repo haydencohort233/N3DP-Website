@@ -114,8 +114,8 @@ export default function Shop() {
           <p className="shop-empty">No products available right now. Check back soon!</p>
         ) : (
           <div className="shop-grid" style={gridStyle}>
-            {visible.map((product) => (
-              <ProductCard key={product.id} product={product} descLines={DESC_LINES} checkoutEnabled={checkoutEnabled} />
+            {visible.map((product, i) => (
+              <ProductCard key={product.id} product={product} descLines={DESC_LINES} checkoutEnabled={checkoutEnabled} priority={i < 4} />
             ))}
           </div>
         )}

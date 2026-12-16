@@ -6,6 +6,7 @@ import { rowToProduct, getSettings, shippingFor } from "../lib/shop.js";
 import { createCheckoutSession, verifyWebhook, stripeConfigured } from "../lib/stripe.js";
 import { notifyDiscord } from "../lib/discord.js";
 import { SITE_URL } from "../lib/paths.js";
+import { setOrderStatus, takeOrderStock } from "../lib/stock.js";
 
 const router = express.Router();
 
@@ -77,42 +78,81 @@ router.post("/checkout", checkoutLimiter, async (req, res) => {
     const subtotal = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
     const shipping = shippingFor(subtotal, settings);
 
-    const [ins] = await pool.execute(
-      `INSERT INTO orders (status, items, subtotal_cents, shipping_cents, total_cents) VALUES ('pending', ?, ?, ?, ?)`,
-      [JSON.stringify(items), subtotal, shipping, subtotal + shipping]
-    );
-    const orderId = ins.insertId;
+    // Hold the stock while the customer is on Stripe, so two people can't buy the last one.
+    // Each limited item is taken only if enough is left at this exact moment.
+    const conn = await pool.getConnection();
+    let orderId;
+    try {
+      await conn.beginTransaction();
+      for (const i of items) {
+        const [r] = await conn.execute(
+          "UPDATE products SET stock = stock - ? WHERE id = ? AND stock IS NOT NULL AND stock >= ?",
+          [i.qty, i.id, i.qty]
+        );
+        if (!r.affectedRows && byId.get(i.id).stock !== null) {
+          await conn.rollback();
+          const [[now]] = await pool.query("SELECT stock FROM products WHERE id = ?", [i.id]);
+          const left = Number(now?.stock || 0);
+          return res.status(409).json({
+            ok: false,
+            error: left === 0 ? `${i.title} just sold out.` : `Only ${left} of ${i.title} left.`,
+            productId: i.id,
+            stock: left,
+          });
+        }
+      }
+      const [ins] = await conn.execute(
+        `INSERT INTO orders (status, items, subtotal_cents, shipping_cents, total_cents, stock_held) VALUES ('pending', ?, ?, ?, ?, 1)`,
+        [JSON.stringify(items), subtotal, shipping, subtotal + shipping]
+      );
+      orderId = ins.insertId;
+      await conn.commit();
+    } catch (e) {
+      await conn.rollback().catch(() => {});
+      throw e;
+    } finally {
+      conn.release();
+    }
 
     const absolute = (src) => (src ? new URL(src, SITE_URL).toString() : undefined);
 
-    const session = await createCheckoutSession({
-      mode: "payment",
-      client_reference_id: String(orderId),
-      metadata: { order_id: String(orderId) },
-      line_items: items.map((i) => ({
-        quantity: i.qty,
-        price_data: {
-          currency: "usd",
-          unit_amount: i.price_cents,
-          product_data: {
-            name: i.title,
-            images: i.image ? [absolute(i.image)] : undefined,
-            metadata: { product_id: i.id },
+    let session;
+    try {
+      session = await createCheckoutSession({
+        mode: "payment",
+        // Stripe's shortest allowed: the held stock comes back 30 minutes after an unfinished checkout
+        expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+        client_reference_id: String(orderId),
+        metadata: { order_id: String(orderId) },
+        line_items: items.map((i) => ({
+          quantity: i.qty,
+          price_data: {
+            currency: "usd",
+            unit_amount: i.price_cents,
+            product_data: {
+              name: i.title,
+              images: i.image ? [absolute(i.image)] : undefined,
+              metadata: { product_id: i.id },
+            },
           },
-        },
-      })),
-      shipping_address_collection: { allowed_countries: ["US"] },
-      shipping_options: [{
-        shipping_rate_data: {
-          type: "fixed_amount",
-          display_name: shipping === 0 ? "Free shipping" : "Standard shipping",
-          fixed_amount: { amount: shipping, currency: "usd" },
-        },
-      }],
-      phone_number_collection: { enabled: true },
-      success_url: `${SITE_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${SITE_URL}/shop?cart=open`,
-    });
+        })),
+        shipping_address_collection: { allowed_countries: ["US"] },
+        shipping_options: [{
+          shipping_rate_data: {
+            type: "fixed_amount",
+            display_name: shipping === 0 ? "Free shipping" : "Standard shipping",
+            fixed_amount: { amount: shipping, currency: "usd" },
+          },
+        }],
+        phone_number_collection: { enabled: true },
+        success_url: `${SITE_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${SITE_URL}/shop?cart=open`,
+      });
+    } catch (e) {
+      // Stripe refused: give the stock back right away
+      await setOrderStatus(orderId, "expired").catch(() => {});
+      throw e;
+    }
 
     await pool.execute("UPDATE orders SET stripe_session_id = ? WHERE id = ?", [session.id, orderId]);
     return res.json({ ok: true, url: session.url });
@@ -165,7 +205,8 @@ export async function stripeWebhook(req, res) {
 
     if (paid) await markPaid(session);
     if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
-      await pool.execute("UPDATE orders SET status = 'expired' WHERE stripe_session_id = ? AND status = 'pending'", [session.id]);
+      const [[order]] = await pool.query("SELECT id FROM orders WHERE stripe_session_id = ?", [session.id]);
+      if (order) await setOrderStatus(order.id, "expired", { onlyFrom: ["pending"] }); // gives the held stock back
     }
     res.json({ received: true });
   } catch (e) {
@@ -200,12 +241,8 @@ async function markPaid(session) {
 
     const [[order]] = await conn.query("SELECT * FROM orders WHERE stripe_session_id = ?", [session.id]);
     const items = parseJson(order.items, []);
-    for (const i of items) {
-      await conn.execute(
-        "UPDATE products SET stock = GREATEST(stock - ?, 0) WHERE id = ? AND stock IS NOT NULL",
-        [i.qty, i.id]
-      );
-    }
+    // Normally the stock was already held at checkout; this only takes it if the checkout had expired first.
+    await takeOrderStock(conn, order.id);
     await conn.commit();
 
     const a = ship?.address || {};

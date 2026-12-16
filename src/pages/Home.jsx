@@ -45,9 +45,10 @@ export default function Home() {
           </div>
 
           <div className="home-products-grid" style={gridStyle}>
-            {featuredProducts.map((product) => (
+            {featuredProducts.map((product, i) => (
               <ProductCard
                 key={product.id}
+                priority={i < 4}
                 product={product}
                 descLines={HOME_DESC_LINES}
                 checkoutEnabled={checkoutEnabled}

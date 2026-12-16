@@ -10,6 +10,7 @@ import {
 } from "../lib/security.js";
 import { rowToProduct, getSettings } from "../lib/shop.js";
 import { purgeOldQuoteFiles } from "../lib/retention.js";
+import { setOrderStatus } from "../lib/stock.js";
 import { QUOTE_UPLOAD_DIR, PRODUCT_MEDIA_DIR, QUOTE_FILE_RETENTION_DAYS } from "../lib/paths.js";
 
 const router = express.Router();
@@ -268,18 +269,18 @@ router.get("/orders", asyncRoute(async (req, res) => {
 
 router.patch("/orders/:id", asyncRoute(async (req, res) => {
   const b = req.body || {};
+  const id = Number(req.params.id);
   const sets = [];
   const params = [];
-  if (b.status !== undefined) {
-    if (!ORDER_STATUSES.includes(b.status)) return res.status(400).json({ ok: false, error: "Invalid status" });
-    sets.push("status = ?"); params.push(b.status);
-    if (b.status === "shipped") sets.push("shipped_at = COALESCE(shipped_at, NOW())");
+  if (b.status !== undefined && !ORDER_STATUSES.includes(b.status)) {
+    return res.status(400).json({ ok: false, error: "Invalid status" });
   }
   if (b.tracking !== undefined) { sets.push("tracking = ?"); params.push(String(b.tracking).slice(0, 255)); }
   if (b.admin_notes !== undefined) { sets.push("admin_notes = ?"); params.push(String(b.admin_notes).slice(0, 10000)); }
-  if (!sets.length) return res.status(400).json({ ok: false, error: "Nothing to update" });
-  params.push(Number(req.params.id));
-  await pool.execute(`UPDATE orders SET ${sets.join(", ")} WHERE id = ?`, params);
+  if (!sets.length && b.status === undefined) return res.status(400).json({ ok: false, error: "Nothing to update" });
+  if (sets.length) await pool.execute(`UPDATE orders SET ${sets.join(", ")} WHERE id = ?`, [...params, id]);
+  // Status changes also take or give back stock (e.g. cancelling a paid order restocks its items)
+  if (b.status !== undefined) await setOrderStatus(id, b.status);
   res.json({ ok: true });
 }));
 

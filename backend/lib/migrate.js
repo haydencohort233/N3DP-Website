@@ -83,7 +83,14 @@ const COLUMNS = [
   ["quotes", "created_at", "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"],
   ["quote_files", "uploaded_at", "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"],
   ["quote_files", "deleted_at", "DATETIME NULL"],
+  ["orders", "stock_held", "TINYINT(1) NOT NULL DEFAULT 0"],
 ];
+
+// Runs once, right after a column is first added.
+const AFTER_ADD = {
+  // Orders paid before stock holding existed already had their stock taken.
+  "orders.stock_held": "UPDATE orders SET stock_held = 1 WHERE status IN ('paid', 'shipped')",
+};
 
 const DEFAULT_SETTINGS = {
   shipping_flat_cents: "599",
@@ -129,6 +136,8 @@ export async function migrate() {
     if (!(await columnExists(table, column))) {
       await pool.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${def}`);
       console.log(`[migrate] Added ${table}.${column}`);
+      const after = AFTER_ADD[`${table}.${column}`];
+      if (after) await pool.query(after);
     }
   }
 

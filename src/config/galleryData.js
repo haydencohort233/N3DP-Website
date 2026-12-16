@@ -786,7 +786,7 @@ const galleryData = [
   {
     id: "little-tikes-sandbox",
     legacyId: 54,
-    title: "Little Tike's Mini Sandbox",
+    title: "Little Tikes Mini Sandbox",
     description:
       "Have your own piece of nostalgia at home with a Tike's Sandbox! Great for your desk or a Zen garden at home.",
     date: "2026-5-20",

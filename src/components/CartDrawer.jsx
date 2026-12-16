@@ -27,6 +27,14 @@ export default function CartDrawer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart.isOpen]);
 
+  // Coming back from Stripe with the browser's Back button restores this page from memory,
+  // still showing "Opening secure checkout…". Reset it.
+  useEffect(() => {
+    const onShow = (e) => { if (e.persisted) setBusy(false); };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   if (!cart.isOpen) return null;
 
   const toFree = cart.freeShippingOverCents > 0 ? cart.freeShippingOverCents - cart.subtotalCents : 0;

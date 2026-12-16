@@ -87,6 +87,29 @@ function getRefFromParams(params, products) {
   };
 }
 
+// Matches the server (routes/quotes.js). The total stays under Cloudflare's 100 MB upload limit.
+const MAX_FILES = 5;
+const MAX_FILE_MB = 25;
+const MAX_TOTAL_MB = 90;
+const ALLOWED_EXT = [".stl", ".3mf", ".step", ".stp", ".obj", ".zip", ".png", ".jpg", ".jpeg", ".webp"];
+
+function checkFiles(files) {
+  if (files.length > MAX_FILES) return `You can attach up to ${MAX_FILES} files.`;
+  for (const f of files) {
+    const ext = (f.name.match(/\.[^.]+$/)?.[0] || "").toLowerCase();
+    if (!ALLOWED_EXT.includes(ext)) return `${f.name}: this file type can't be uploaded. Allowed: ${ALLOWED_EXT.join(", ")}.`;
+    if (f.size > MAX_FILE_MB * 1024 * 1024) return `${f.name} is over ${MAX_FILE_MB} MB. Zip it or send it by email instead.`;
+  }
+  const total = files.reduce((s, f) => s + f.size, 0);
+  if (total > MAX_TOTAL_MB * 1024 * 1024) return `These files add up to more than ${MAX_TOTAL_MB} MB. Send fewer here and email the rest.`;
+  return "";
+}
+
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function isValidEmail(v) {
   return /\S+@\S+\.\S+/.test(String(v || "").trim());
 }
@@ -207,10 +230,13 @@ export default function Contact() {
 
   // Customize mode: message optional (item ref is enough context)
   // Quote mode: message required (10+ chars)
+  const fileProblem = useMemo(() => checkFiles(files), [files]);
+
   const canSubmit =
     form.name.trim().length >= 2 &&
     isValidEmail(form.email) &&
     (isCustomize ? true : form.message.trim().length >= 10) &&
+    !fileProblem &&
     qtyRequiredOk &&
     status.state !== "sending";
 
@@ -228,9 +254,21 @@ export default function Contact() {
     setField("quantity", String(cur - 1));
   };
 
+  // A captcha token works once: after any failed submit, get a fresh one.
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    setTurnstileError("");
+    try { if (window.turnstile && turnstileWidgetIdRef.current != null) window.turnstile.reset(turnstileWidgetIdRef.current); } catch {}
+  };
+
+
   async function onSubmit(e) {
     e.preventDefault();
     if (form.company.trim()) return;
+    if (fileProblem) {
+      setStatus({ state: "error", message: fileProblem, quoteId: null });
+      return;
+    }
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
       setStatus({ state: "error", message: "Please complete the captcha to submit.", quoteId: null });
       return;
@@ -278,9 +316,11 @@ export default function Contact() {
 
       const quoteId = data?.id ?? null;
 
-      if (quoteId && Array.isArray(files) && files.length) {
+      // The quote is saved; files are a second step. If they fail, say so on the success screen.
+      let fileWarning = "";
+      if (quoteId && files.length) {
         const fd = new FormData();
-        for (const f of files.slice(0, 5)) fd.append("files", f);
+        for (const f of files.slice(0, MAX_FILES)) fd.append("files", f);
         const uploadUrl = API_BASE ? `${API_BASE}/api/quotes/${quoteId}/files` : `/api/quotes/${quoteId}/files`;
         try {
           const upRes = await fetch(uploadUrl, {
@@ -288,31 +328,22 @@ export default function Contact() {
             headers: { "X-Upload-Token": data?.uploadToken || "" },
             body: fd,
           });
-          const upText = await upRes.text();
-          let upData = {};
-          try { upData = JSON.parse(upText); } catch {}
           if (!upRes.ok) {
-            setStatus({ state: "success", message: `Request sent! (Files upload failed: ${upData?.error || upRes.statusText})`, quoteId });
-          } else {
-            setStatus({ state: "success", message: isCustomize ? "Order request sent! We'll be in touch within 24 hours." : "Quote request sent! We'll be in touch within 24–72 hours.", quoteId });
+            const upData = await upRes.json().catch(() => ({}));
+            fileWarning = upData?.error || (upRes.status === 413 ? "The files were too large." : `Upload error ${upRes.status}.`);
           }
         } catch {
-          setStatus({ state: "success", message: "Request sent. (Files upload failed.)", quoteId });
+          fileWarning = "The connection dropped while sending the files.";
         }
-      } else {
-        setStatus({ state: "success", message: isCustomize ? "Order request sent! We'll be in touch within 24 hours." : "Quote request sent! We'll be in touch within 24–72 hours.", quoteId });
       }
 
+      setStatus({ state: "success", message: "", quoteId, fileWarning, fileNames: files.map((f) => f.name) });
       setForm((p) => ({ ...p, deadline: "", material: "PLA (Default)", strength: "15% (Default)", quality: "0.20mm (Default)", message: "", company: "" }));
-
-      if (TURNSTILE_SITE_KEY) {
-        setTurnstileToken(""); setTurnstileError("");
-        try { if (window.turnstile && turnstileWidgetIdRef.current != null) window.turnstile.reset(turnstileWidgetIdRef.current); } catch {}
-      }
       setFiles([]);
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
       setStatus({ state: "error", message: err?.message || "Something went wrong. Please try again.", quoteId: null });
+      if (TURNSTILE_SITE_KEY) resetTurnstile();
     }
   }
 
@@ -346,6 +377,14 @@ export default function Contact() {
                 We'll reach out to <strong>{form.email}</strong> within{" "}
                 {isCustomize ? "24 hours" : "24–72 hours"}.
               </p>
+            {status.fileWarning ? (
+              <div className="contact-success-warning" role="alert">
+                <strong>Your request was sent, but your files didn't upload.</strong> {status.fileWarning}{" "}
+                Please email {status.fileNames?.length ? <>({status.fileNames.join(", ")}) </> : null}
+                {contactEmail ? <>to <a href={`mailto:${contactEmail}?subject=${encodeURIComponent(`Files for quote #${status.quoteId}`)}`}>{contactEmail}</a></> : "to us"}
+                {" "}and mention reference #{status.quoteId}.
+              </div>
+            ) : null}
             {(contactEmail || contactPhone) && (
               <div className="contact-success-contact">
                 <div className="contact-success-contact-title">Need us sooner?</div>
@@ -484,8 +523,11 @@ export default function Contact() {
                   type="file"
                   multiple
                   accept=".stl,.3mf,.step,.stp,.obj,.zip,.png,.jpg,.jpeg,.webp"
-                  onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 5))}
+                  onChange={(e) => setFiles(Array.from(e.target.files || []))}
                 />
+                <span className={`contact-file-hint${fileProblem ? " contact-file-hint--error" : ""}`} role={fileProblem ? "alert" : undefined}>
+                  {fileProblem || `Up to ${MAX_FILES} files, ${MAX_FILE_MB} MB each (${MAX_TOTAL_MB} MB total). STL, 3MF, STEP, OBJ, ZIP or photos.`}
+                </span>
               </label>
             )}
 
@@ -497,9 +539,10 @@ export default function Contact() {
               </label>
             )}
 
-            <label className="contact-field contact-field--full">
-              <span className="contact-label">{messageLabel}</span>
+            <div className="contact-field contact-field--full">
+              <label htmlFor="quote-message" className="contact-label">{messageLabel}</label>
               <textarea
+                id="quote-message"
                 value={form.message ?? ""}
                 onChange={(e) => setField("message", e.target.value)}
                 rows={isCustomize ? 4 : 7}
@@ -590,12 +633,12 @@ export default function Contact() {
                           {advHelp.deadline && <div className="contact-adv-popover" role="dialog">Optional. Rush deadlines may cost more. Details will be discussed.</div>}
                         </div>
                       </div>
-                      <input type="date" value={form.deadline} onChange={(e) => setField("deadline", e.target.value)} />
+                      <input type="date" min={localToday()} value={form.deadline} onChange={(e) => setField("deadline", e.target.value)} />
                     </div>
                   </div>
                 )}
               </div>
-            </label>
+            </div>
 
             {/* Honeypot */}
             <label className="contact-field contact-hp" aria-hidden="true">
@@ -617,11 +660,13 @@ export default function Contact() {
               <div className="contact-status contact-status--error" role="alert">
                 Missing REACT_APP_TURNSTILE_SITE_KEY in frontend .env
               </div>
-            ) : status.state !== "success" && !turnstileToken ? (
+            ) : (
+              // Always mounted: the widget refreshes itself when its token expires
               <div className="contact-turnstile" aria-label="Spam protection">
                 <div ref={turnstileElRef} />
               </div>
-            ) : null}
+            )}
+            {turnstileError && <div className="contact-status contact-status--error" role="alert">{turnstileError} — please try the check again.</div>}
 
             <button className="contact-submit" type="submit" disabled={!canSubmit}>
               {status.state === "sending" ? "Sending…"

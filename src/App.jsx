@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import LoadingSpinner from "./components/LoadingSpinner";
 import NavBar from "./components/NavBar";
@@ -47,6 +47,7 @@ function AppRoutes() {
           <Route path="/shop/:productId" element={page(<Shop />)} />
           <Route path="/checkout/success" element={page(<CheckoutSuccess />)} />
           <Route path="/order" element={page(<Contact />)} />
+          <Route path="/quote" element={<Navigate to="/order" replace />} />
           <Route path="/gallery" element={page(<Gallery />)} />
           <Route path="/gallery/:itemId" element={page(<Gallery />)} />
           <Route path="/faq" element={page(<FAQ />)} />

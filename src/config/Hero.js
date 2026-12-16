@@ -16,7 +16,7 @@ const heroConfig = {
     primaryCtaHref: "/shop", // Where clicking the text will redirect you
 
     secondaryCtaText: "Get Quote",
-    secondaryCtaHref: "/quote", // Where clicking the text will redirect you
+    secondaryCtaHref: "/order", // Where clicking the text will redirect you
   },
 
   // -----------------------------

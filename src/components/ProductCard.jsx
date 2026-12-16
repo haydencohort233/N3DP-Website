@@ -7,7 +7,7 @@ import "../css/ProductCard.css";
 
 const DEFAULT_DESC_LINES = { mobile: 0, tablet: 2, desktop: 3 };
 
-export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, checkoutEnabled = true }) {
+export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, checkoutEnabled = true, priority = false }) {
   const navigate = useNavigate();
   const { add, quantityOf } = useCart();
   const { id, title, description, price, badge, stock } = product;
@@ -25,7 +25,7 @@ export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, c
     <article className={`pc${soldOut ? " pc--oos" : ""}`}>
       <Link to={`/shop/${id}`} className="pc-link" aria-label={`View details for ${title}`}>
         <div className="pc-img-wrap">
-          <OptimizedImage src={src} variant="thumb" alt={title} loading="lazy" className="pc-img" />
+          <OptimizedImage src={src} variant="thumb" alt={title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} className="pc-img" />
           {badge && (
             <span className={`pc-badge pc-badge--${badge.toLowerCase().replace(/\s+/g, "-")}`}>{badge}</span>
           )}
