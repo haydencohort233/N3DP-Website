@@ -84,6 +84,7 @@ const COLUMNS = [
   ["quote_files", "uploaded_at", "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"],
   ["quote_files", "deleted_at", "DATETIME NULL"],
   ["orders", "stock_held", "TINYINT(1) NOT NULL DEFAULT 0"],
+  ["quotes", "details", "TEXT NULL"],
 ];
 
 // Runs once, right after a column is first added.

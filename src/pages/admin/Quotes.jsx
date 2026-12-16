@@ -1,8 +1,28 @@
 // src/pages/admin/Quotes.jsx — quote list + detail (status, notes, files, preserve)
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAdminApi, fmtDate, prettyStatus } from "./Admin";
 import { apiUrl } from "../../config/api";
+import { PURPOSES, STARTING_POINTS, USES } from "../../config/quoteOptions";
+
+const labelOf = (list, v) => list.find((o) => o.value === v)?.label || v;
+
+// The quote form's structured answers (quotes.details JSON)
+function detailRows(raw) {
+  let d = raw;
+  if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } }
+  if (!d || typeof d !== "object") return [];
+  return [
+    ["Project", d.purpose && labelOf(PURPOSES, d.purpose)],
+    ["Starting from", d.starting_point && labelOf(STARTING_POINTS, d.starting_point)],
+    ["Size", d.size],
+    ["Color", d.color],
+    ["Use", d.use && labelOf(USES, d.use)],
+    ["Material", d.material],
+    ["Infill", d.strength],
+    ["Layer height", d.quality],
+  ].filter(([, v]) => v);
+}
 
 function QuoteDetail({ id, statuses, onChanged }) {
   const { call, token } = useAdminApi();
@@ -72,7 +92,8 @@ function QuoteDetail({ id, statuses, onChanged }) {
         {q.phone && (<><dt>Phone</dt><dd><a href={`tel:${q.phone}`}>{q.phone}</a></dd></>)}
         <dt>Prefers</dt><dd>{q.preferred_contact}</dd>
         {q.quantity && (<><dt>Quantity</dt><dd>{q.quantity}</dd></>)}
-        {q.deadline && (<><dt>Deadline</dt><dd>{q.deadline}</dd></>)}
+        {q.deadline && (<><dt>Needed by</dt><dd>{q.deadline}</dd></>)}
+        {detailRows(q.details).map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
         {q.ref_name && (
           <>
             <dt>Reference</dt>

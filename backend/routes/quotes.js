@@ -11,6 +11,7 @@ import {
   signFileLink, verifyFileLink,
 } from "../lib/security.js";
 import { QUOTE_UPLOAD_DIR } from "../lib/paths.js";
+import { cleanDetails, detailLines } from "../lib/quoteDetails.js";
 
 const router = express.Router();
 
@@ -83,6 +84,7 @@ router.post("/", quoteLimiter, async (req, res) => {
     preferred_contact = "email",
     quantity = null, deadline = null,
     ref_type = "", ref_id = "", ref_name = "", ref_src = "",
+    details = null,
     turnstileToken = "",
   } = req.body || {};
 
@@ -98,13 +100,14 @@ router.post("/", quoteLimiter, async (req, res) => {
     email: String(email || "").trim().slice(0, 200),
     phone: String(phone || "").trim().slice(0, 50),
     preferred_contact: preferred_contact === "phone" ? "phone" : "email",
-    quantity: quantity === "" || quantity == null || !Number.isFinite(Number(quantity)) ? null : Number(quantity),
+    quantity: Number.isInteger(Number(quantity)) && Number(quantity) >= 1 ? Math.min(Number(quantity), 9999) : null,
     deadline: deadline === "" || deadline == null ? null : String(deadline).slice(0, 50),
     message: String(message || "").trim(), // was String(undefined) -> "undefined"
     ref_type: String(ref_type || "").trim().slice(0, 50),
     ref_id: String(ref_id || "").trim().slice(0, 120),
     ref_name: String(ref_name || "").trim().slice(0, 255),
     ref_src: String(ref_src || "").trim().slice(0, 500),
+    details: cleanDetails(details),
   };
 
   if (clean.name.length < 2) return res.status(400).json({ ok: false, error: "Name is required" });
@@ -117,10 +120,11 @@ router.post("/", quoteLimiter, async (req, res) => {
   try {
     const [result] = await pool.execute(
       `INSERT INTO quotes
-        (name, email, phone, preferred_contact, quantity, deadline, message, ref_type, ref_id, ref_name, ref_src)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (name, email, phone, preferred_contact, quantity, deadline, message, ref_type, ref_id, ref_name, ref_src, details)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [clean.name, clean.email, clean.phone, clean.preferred_contact, clean.quantity, clean.deadline,
-       clean.message, clean.ref_type, clean.ref_id, clean.ref_name, clean.ref_src]
+       clean.message, clean.ref_type, clean.ref_id, clean.ref_name, clean.ref_src,
+       clean.details ? JSON.stringify(clean.details) : null]
     );
     const id = result.insertId;
 
@@ -135,6 +139,7 @@ router.post("/", quoteLimiter, async (req, res) => {
       clean.deadline ? `**Deadline:** ${clean.deadline}` : null,
       clean.ref_name ? `**Ref:** ${clean.ref_name} (${clean.ref_id || "no id"})` : null,
       clean.ref_src ? `**Ref Photo:** ${clean.ref_src}` : null,
+      ...detailLines(clean.details).map((l) => `**${l.replace(": ", ":** ")}`),
       "",
       `**Message:** ${shortMsg || "(none)"}`,
     ].filter((x) => x !== null).join("\n"));
@@ -154,7 +159,7 @@ async function requireUploadToken(req, res, next) {
     return res.status(400).json({ ok: false, error: "Invalid quote id" });
   }
   if (!verifyUploadToken(quoteId, req.get("x-upload-token"))) {
-    return res.status(403).json({ ok: false, error: "Upload link expired or invalid. Please email your files instead." });
+    return res.status(403).json({ ok: false, error: "The upload link expired." });
   }
   try {
     const [rows] = await pool.query("SELECT COUNT(*) AS n FROM quote_files WHERE quote_id = ?", [quoteId]);
