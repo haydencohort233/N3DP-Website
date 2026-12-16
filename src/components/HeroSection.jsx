@@ -1,5 +1,6 @@
 // HeroSection.jsx
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import heroConfig from "../config/Hero";
 import config from "../config";
 import "../css/HeroSection.css";
@@ -19,34 +20,19 @@ function useMedia(q, initial = false) {
 }
 
 function DefaultOverlay() {
-  const siteName = config?.site?.name ?? "MySite";
   const overlay = heroConfig?.overlay ?? {};
-
-  const title = overlay.title ?? siteName;
-  const subtitle = overlay.subtitle ?? "";
-
-  const primaryCtaText = overlay.primaryCtaText ?? "Get a Quote";
-  const primaryCtaHref = overlay.primaryCtaHref ?? "/contact";
-
-  const secondaryCtaText = overlay.secondaryCtaText ?? "FAQ";
-  const secondaryCtaHref = overlay.secondaryCtaHref ?? "/faq";
+  const title = overlay.title ?? config?.site?.name ?? "";
 
   return (
-    <div className="hero__panel">
-      <div className="hero__content">
-        <h1 className="hero__title">{title}</h1>
-
-        {subtitle && <p className="hero__subtitle">{subtitle}</p>}
-
-        <div className="hero__actions">
-          <Button className="btn" href={primaryCtaHref} ariaLabel={primaryCtaText}>
-            {primaryCtaText}
-          </Button>
-
-          <a className="hero__link" href={secondaryCtaHref}>
-            {secondaryCtaText}
-          </a>
-        </div>
+    <div className="hero__content">
+      {/* The headline "prints" in layer by layer once, then stays */}
+      <h1 className="hero__title">{title}</h1>
+      {overlay.subtitle && <p className="hero__subtitle">{overlay.subtitle}</p>}
+      <div className="hero__actions">
+        <Button href={overlay.primaryCtaHref ?? "/order"}>{overlay.primaryCtaText ?? "Get a free quote"}</Button>
+        {overlay.secondaryCtaText && (
+          <Link className="hero__link" to={overlay.secondaryCtaHref ?? "/shop"}>{overlay.secondaryCtaText}</Link>
+        )}
       </div>
     </div>
   );
@@ -58,11 +44,6 @@ export default function HeroSection({
   restartOnBreakpointSwitch = heroConfig.restartOnBreakpointSwitch,
   mobileImages = heroConfig.paths.mobile,
   desktopImages = heroConfig.paths.desktop,
-  mobileHeight = heroConfig.mobileHeight,
-  desktopAspectRatio = heroConfig.desktopAspectRatio,
-  desktopMinHeight = heroConfig.desktopMinHeight,
-  desktopMaxHeight = heroConfig.desktopMaxHeight,
-  scrollTarget = "#about",
   children,
 }) {
   const isMobile = useMedia("(max-width: 1024px)");
@@ -76,7 +57,6 @@ export default function HeroSection({
   const intervalRef = useRef(null);
   const heroRef = useRef(null);
 
-  const showScroll = isMobile;
 
   // ✅ Efficient preload: only preload the NEXT image (instead of preloading ALL)
   useEffect(() => {
@@ -129,44 +109,14 @@ export default function HeroSection({
     };
   }, [images, cycleSeconds]);
 
-  const targetSel =
-    typeof scrollTarget === "string"
-      ? scrollTarget.startsWith("#")
-        ? scrollTarget
-        : `#${scrollTarget}`
-      : "#about";
-
-  const scrollDown = (e) => {
-    e?.preventDefault?.();
-    const nav =
-      document.querySelector("[data-navbar]") ||
-      document.querySelector("nav, header");
-    const navH = nav?.offsetHeight ?? 0;
-    const tgt = document.querySelector(targetSel);
-    const y = tgt
-      ? tgt.getBoundingClientRect().top + window.scrollY - navH - 8
-      : (heroRef.current?.offsetTop ?? 0) +
-        (heroRef.current?.offsetHeight ?? window.innerHeight) -
-        navH;
-    window.scrollTo({ top: y, behavior: "smooth" });
-    try {
-      window.history.replaceState(null, "", targetSel);
-    } catch {}
-  };
-
-  const fixedMods = "hero--links-underline hero--pointer";
 
   return (
     <section
       ref={heroRef}
       key={mountKey}
-      className={`hero ${isMobile ? "hero--mobile" : "hero--desktop"} ${fixedMods}`}
+      className={`hero ${isMobile ? "hero--mobile" : "hero--desktop"}`}
       style={{
         "--fade-ms": `${fadeMs}ms`,
-        "--hero-mobile-h": mobileHeight,
-        "--hero-desktop-aspect": desktopAspectRatio,
-        "--hero-desktop-min": `${desktopMinHeight}px`,
-        "--hero-desktop-max": `${desktopMaxHeight}px`,
       }}
       aria-label="Hero"
     >
@@ -184,40 +134,10 @@ export default function HeroSection({
         ))}
       </div>
 
-      <div className="hero__overlay hero__overlay--center">
+      <div className="hero__overlay">
         {children ?? <DefaultOverlay />}
       </div>
 
-      {showScroll && (
-        <div className="hero__scroll" aria-hidden="false">
-          <a
-            href={targetSel}
-            className="hero__scroll-btn"
-            onClick={scrollDown}
-            aria-label="Scroll for more"
-          >
-            <svg
-              className="hero__chevron"
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M6 9l6 6 6-6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </a>
-          <div className="hero__scroll-hint">
-            Click or scroll down for more information
-          </div>
-        </div>
-      )}
     </section>
   );
 }

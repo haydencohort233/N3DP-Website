@@ -143,3 +143,22 @@
 .adm-details summary { cursor: pointer; color: var(--muted); }
 .adm-holidays { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .adm-settings { max-width: 520px; }
+
+/* ── Quote reply templates ── */
+.adm-reply { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--surface-2); }
+.adm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.adm-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--nav-border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm-chip.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.adm-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a.adm-btn { display: inline-block; text-decoration: none; }
+.adm-push { margin-left: auto; }

@@ -1,9 +1,9 @@
 // src/pages/admin/Quotes.jsx — quote list + detail (status, notes, files, preserve)
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useAdminApi, fmtDate, prettyStatus } from "./Admin";
-import { apiUrl } from "../../config/api";
+import { useAdminApi, downloadAdminFile, fmtDate, prettyStatus } from "./Admin";
 import { PURPOSES, STARTING_POINTS, USES } from "../../config/quoteOptions";
+import REPLY_TEMPLATES, { fillTemplate } from "./replyTemplates";
 
 const labelOf = (list, v) => list.find((o) => o.value === v)?.label || v;
 
@@ -22,6 +22,94 @@ function detailRows(raw) {
     ["Infill", d.strength],
     ["Layer height", d.quality],
   ].filter(([, v]) => v);
+}
+
+// Pick a canned reply, adjust it, then open it in your email app or copy it
+function QuoteReply({ quote, onSent }) {
+  const [key, setKey] = useState("");
+  const [price, setPrice] = useState("");
+  const [days, setDays] = useState("5–7");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [copied, setCopied] = useState(false);
+  const tpl = REPLY_TEMPLATES.find((t) => t.key === key);
+
+  // Refill the draft whenever the template or its numbers change
+  useEffect(() => {
+    if (!tpl) return;
+    const first = String(quote.name || "").trim().split(/\s+/)[0] || "there";
+    const money = price ? `$${Number(price).toFixed(2)}` : "";
+    const values = {
+      name: first,
+      id: quote.id,
+      item: quote.ref_name ? ` for the ${quote.ref_name}` : "",
+      qty: quote.quantity > 1 ? `${quote.quantity} of them` : "it",
+      price: money || "{price}",
+      days,
+    };
+    setSubject(fillTemplate(tpl.subject, values));
+    setBody(fillTemplate(tpl.body, values));
+  }, [tpl, price, days, quote.id, quote.name, quote.ref_name, quote.quantity]);
+
+  const priceMissing = tpl?.needsPrice && !(Number(price) > 0);
+  const mailto = `mailto:${quote.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  const afterSend = () => {
+    const note = tpl.needsPrice ? `Quoted $${Number(price).toFixed(2)}, ${days} days` : `Sent "${tpl.label}" reply`;
+    onSent(tpl.status, note);
+  };
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <div className="adm-reply">
+      <h3>Reply</h3>
+      <div className="adm-chips" role="group" aria-label="Reply template">
+        {REPLY_TEMPLATES.map((t) => (
+          <button key={t.key} type="button" className={`adm-chip${key === t.key ? " is-on" : ""}`} aria-pressed={key === t.key} onClick={() => setKey(key === t.key ? "" : t.key)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tpl && (
+        <>
+          {tpl.needsPrice && (
+            <div className="adm-grid2">
+              <label className="adm-field">
+                Total price ($)
+                <input type="number" min="0" step="0.01" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus />
+              </label>
+              <label className="adm-field">
+                Ready in (days)
+                <input value={days} onChange={(e) => setDays(e.target.value)} />
+              </label>
+            </div>
+          )}
+          <label className="adm-field">
+            Subject
+            <input value={subject} onChange={(e) => setSubject(e.target.value)} />
+          </label>
+          <label className="adm-field">
+            Message
+            <textarea rows={9} value={body} onChange={(e) => setBody(e.target.value)} />
+          </label>
+          <div className="adm-row">
+            {priceMissing ? (
+              <span className="adm-muted">Enter a price to send this.</span>
+            ) : (
+              <a className="adm-btn adm-btn--primary" href={mailto} onClick={afterSend}>Open in email</a>
+            )}
+            <button type="button" className="adm-btn" onClick={copy} disabled={priceMissing}>{copied ? "Copied" : "Copy text"}</button>
+            {tpl.status && <span className="adm-muted">Sending marks it “{prettyStatus(tpl.status)}”.</span>}
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 function QuoteDetail({ id, statuses, onChanged }) {
@@ -52,19 +140,8 @@ function QuoteDetail({ id, statuses, onChanged }) {
     }
   };
 
-  const download = async (file) => {
-    const res = await fetch(apiUrl(`/api/admin/quotes/${id}/files/${file.id}`), { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) {
-      setError((await res.json().catch(() => ({}))).error || "Download failed");
-      return;
-    }
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.original_name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  };
+  const download = (file) =>
+    downloadAdminFile(`/quotes/${id}/files/${file.id}`, token, file.original_name).catch((e) => setError(e.message));
 
   const remove = async () => {
     if (!window.confirm(`Delete quote #${id} and its files permanently? This can't be undone.`)) return;
@@ -107,6 +184,17 @@ function QuoteDetail({ id, statuses, onChanged }) {
 
       <h3>Message</h3>
       <p className="adm-message">{q.message || <em className="adm-muted">(no message)</em>}</p>
+
+      <QuoteReply
+        quote={q}
+        onSent={(status, note) => {
+          // Log what was sent in the private notes and move the status along
+          const stamp = new Date().toLocaleDateString();
+          const nextNotes = [notes.trim(), `${stamp}: ${note}`].filter(Boolean).join("\n");
+          setNotes(nextNotes);
+          update({ admin_notes: nextNotes, ...(status && status !== q.status ? { status } : {}) }, "Reply logged");
+        }}
+      />
 
       <label className="adm-field">
         Status
@@ -159,7 +247,7 @@ function QuoteDetail({ id, statuses, onChanged }) {
 }
 
 export default function Quotes() {
-  const { call, refreshSummary } = useAdminApi();
+  const { call, token, refreshSummary } = useAdminApi();
   const { id } = useParams();
   const [filter, setFilter] = useState("open");
   const [search, setSearch] = useState("");
@@ -186,6 +274,9 @@ export default function Quotes() {
             {data.statuses.map((s) => <option key={s} value={s}>{prettyStatus(s)}</option>)}
           </select>
           <input type="search" placeholder="Search name, email, message, #" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button className="adm-btn adm-btn--ghost" title="Download all quotes as a spreadsheet" onClick={() => downloadAdminFile("/export/quotes", token, "quotes.csv").catch((e) => setError(e.message))}>
+            CSV
+          </button>
         </div>
         {error && <p className="adm-error">{error}</p>}
         {data.quotes.length === 0 ? (

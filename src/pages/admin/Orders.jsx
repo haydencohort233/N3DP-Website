@@ -1,6 +1,25 @@
 // src/pages/admin/Orders.jsx — paid orders, shipping status, tracking
 import { useCallback, useEffect, useState } from "react";
-import { useAdminApi, fmtDate, fmtMoney, prettyStatus } from "./Admin";
+import { useAdminApi, downloadAdminFile, fmtDate, fmtMoney, prettyStatus } from "./Admin";
+
+// Best-guess tracking page from the number's format; falls back to a Google search
+function trackingUrl(n) {
+  const t = String(n || "").replace(/\s+/g, "");
+  if (/^1Z[0-9A-Z]{16}$/i.test(t)) return `https://www.ups.com/track?tracknum=${t}`;
+  if (/^(94|93|92|95)\d{18,20}$/.test(t)) return `https://tools.usps.com/go/TrackConfirmAction?tLabels=${t}`;
+  if (/^\d{12}$|^\d{15}$/.test(t)) return `https://www.fedex.com/fedextrack/?trknbr=${t}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(`track ${t}`)}`;
+}
+
+function shippedEmail(order, tracking) {
+  const first = String(order.shipping_address?.name || order.customer_name || "").trim().split(/\s+/)[0] || "there";
+  const items = order.items.map((i) => `- ${i.qty} × ${i.title}`).join("\n");
+  const body =
+    `Hi ${first},\n\nGood news: your order #${order.id} has shipped.\n\n${items}\n\n` +
+    (tracking ? `Tracking: ${tracking}\n${trackingUrl(tracking)}\n\n` : "") +
+    "Thanks for ordering from Nashville3DPrints!\nnashville3dprints.com";
+  return `mailto:${order.customer_email}?subject=${encodeURIComponent(`Your order #${order.id} has shipped`)}&body=${encodeURIComponent(body)}`;
+}
 
 function OrderCard({ order, statuses, onSaved }) {
   const { call } = useAdminApi();
@@ -64,6 +83,9 @@ function OrderCard({ order, statuses, onSaved }) {
       </label>
       <div className="adm-row adm-row--end">
         {msg && <span className="adm-ok">{msg}</span>}
+        {order.status === "shipped" && order.customer_email && (
+          <a className="adm-btn" href={shippedEmail(order, order.tracking)}>Email shipping notice</a>
+        )}
         {order.status === "paid" && (
           <button className="adm-btn adm-btn--primary" onClick={() => save({ status: "shipped", tracking })}>Mark shipped</button>
         )}
@@ -73,7 +95,7 @@ function OrderCard({ order, statuses, onSaved }) {
 }
 
 export default function Orders() {
-  const { call, refreshSummary } = useAdminApi();
+  const { call, token, refreshSummary } = useAdminApi();
   const [filter, setFilter] = useState("paid");
   const [data, setData] = useState({ orders: [], statuses: [] });
   const [error, setError] = useState("");
@@ -95,6 +117,9 @@ export default function Orders() {
           <option value="expired">Abandoned checkouts</option>
           <option value="cancelled">Cancelled</option>
         </select>
+        <button className="adm-btn adm-btn--ghost adm-push" onClick={() => downloadAdminFile("/export/orders", token, "orders.csv").catch((e) => setError(e.message))}>
+          Download CSV
+        </button>
       </div>
       {error && <p className="adm-error">{error}</p>}
       {data.orders.length === 0 ? (

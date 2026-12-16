@@ -61,6 +61,9 @@ export default function PhotoGallery({
   // Optional hard cap of images shown
   limit,
 
+  // Optional (item) => boolean; items it returns true for are left out
+  exclude,
+
   showViewAll = true,
   viewAllTo = "/gallery",
   viewAllLabel = "View all",
@@ -89,8 +92,9 @@ export default function PhotoGallery({
             return tgs.some((t) => imgTags.includes(t));
           });
 
-    return [...tagFiltered].sort(bySort(sort));
-  }, [cats, tgs, tagMatch, sort]);
+    const kept = typeof exclude === "function" ? tagFiltered.filter((img) => !exclude(img)) : tagFiltered;
+    return [...kept].sort(bySort(sort));
+  }, [cats, tgs, tagMatch, sort, exclude]);
 
   const gridRef = useRef(null);
   const [cols, setCols] = useState(5);

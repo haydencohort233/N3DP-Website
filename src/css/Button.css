@@ -12,3 +12,14 @@
 /* Primary */
 
 /* Secondary */
+
+.hero__actions .btn,
+.home-how-cta {
+  background: var(--accent);
+  color: var(--brand-contrast, #fff);
+}
+.hero__actions .btn:hover,
+.home-how-cta:hover {
+  background: color-mix(in srgb, var(--accent) 86%, #fff);
+  color: var(--brand-contrast, #fff);
+}

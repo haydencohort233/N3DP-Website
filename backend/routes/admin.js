@@ -284,6 +284,64 @@ router.patch("/orders/:id", asyncRoute(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---- CSV export (for spreadsheets / taxes) ----
+const csvCell = (v) => {
+  if (v == null) return "";
+  let t = v instanceof Date ? v.toISOString() : String(v);
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // stop spreadsheet formulas
+  return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+const toCsv = (cols, rows) => [cols.map((c) => c[0]), ...rows.map((r) => cols.map((c) => c[1](r)))]
+  .map((line) => line.map(csvCell).join(",")).join("\r\n");
+
+router.get("/export/:kind", asyncRoute(async (req, res) => {
+  const kind = req.params.kind;
+  let csv;
+  if (kind === "orders") {
+    const [rows] = await pool.query("SELECT * FROM orders WHERE status IN ('paid','shipped','cancelled') ORDER BY id");
+    const money = (c) => (Number(c || 0) / 100).toFixed(2);
+    csv = toCsv([
+      ["Order", (o) => o.id],
+      ["Status", (o) => o.status],
+      ["Paid at", (o) => o.paid_at],
+      ["Shipped at", (o) => o.shipped_at],
+      ["Customer", (o) => o.customer_name],
+      ["Email", (o) => o.customer_email],
+      ["Items", (o) => parseJson(o.items, []).map((i) => `${i.qty} x ${i.title}`).join("; ")],
+      ["Subtotal", (o) => money(o.subtotal_cents)],
+      ["Shipping", (o) => money(o.shipping_cents)],
+      ["Total", (o) => money(o.total_cents)],
+      ["Ship to", (o) => {
+        const a = parseJson(o.shipping_address, null)?.address || {};
+        return [a.line1, a.line2, a.city, a.state, a.postal_code].filter(Boolean).join(", ");
+      }],
+      ["Tracking", (o) => o.tracking],
+      ["Notes", (o) => o.admin_notes],
+    ], rows);
+  } else if (kind === "quotes") {
+    const [rows] = await pool.query("SELECT * FROM quotes ORDER BY id");
+    csv = toCsv([
+      ["Quote", (q) => q.id],
+      ["Received", (q) => q.created_at],
+      ["Status", (q) => q.status],
+      ["Name", (q) => q.name],
+      ["Email", (q) => q.email],
+      ["Phone", (q) => q.phone],
+      ["Item", (q) => q.ref_name],
+      ["Quantity", (q) => q.quantity],
+      ["Needed by", (q) => q.deadline],
+      ["Message", (q) => q.message],
+      ["Notes", (q) => q.admin_notes],
+    ], rows);
+  } else {
+    return res.status(404).json({ ok: false, error: "Unknown export" });
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="n3dp-${kind}-${day}.csv"`);
+  res.send("\uFEFF" + csv); // BOM so Excel reads accents correctly
+}));
+
 // ---- Settings ----
 router.get("/settings", asyncRoute(async (req, res) => {
   res.json({ ok: true, settings: await getSettings() });

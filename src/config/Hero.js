@@ -1,5 +1,5 @@
 // Hero.js
-// Configuration for Hero section: overlay text, images, and slideshow behavior.
+// Configuration for the home page banner: words, photos and slideshow timing.
 // Most users will only need to edit the "Overlay content" section below.
 
 const heroConfig = {
@@ -7,16 +7,16 @@ const heroConfig = {
   // Overlay content (edit first)
   // -----------------------------
   overlay: {
-    // If left null, the site name from config.site.name will be used
-    title: null,
+    // Big headline. Keep it short: it's drawn with "print layer" lines.
+    title: "Custom 3D printing, made in Nashville.",
 
-    subtitle: "Welcome to Nashville3DPrints — buy popular items or request your own below.",
+    subtitle: "Replacement parts, gifts and retro gaming displays. Send a file, a photo or just an idea, and we'll print it.",
 
-    primaryCtaText: "Browse Shop",
-    primaryCtaHref: "/shop", // Where clicking the text will redirect you
+    primaryCtaText: "Get a free quote",
+    primaryCtaHref: "/order",
 
-    secondaryCtaText: "Get Quote",
-    secondaryCtaHref: "/order", // Where clicking the text will redirect you
+    secondaryCtaText: "Shop ready-made prints",
+    secondaryCtaHref: "/shop",
   },
 
   // -----------------------------
@@ -31,18 +31,7 @@ const heroConfig = {
   // Restarts the slideshow when switching between mobile and desktop view
   restartOnBreakpointSwitch: true,
 
-  // -----------------------------
-  // Layout / sizing
-  // -----------------------------
-  // Mobile height (navbar height is subtracted via CSS variable)
-  mobileHeight: "45vh",          // was: calc(100vh - var(--nav-h, 56px))
-  desktopMinHeight: 360,         // was: 320  — slightly taller floor
-  desktopMaxHeight: 700,         // was: 640  — a little more room on wide screens
-
-  // Desktop banner sizing
-  desktopAspectRatio: "21 / 9",
-  desktopMinHeight: 320,
-  desktopMaxHeight: 340,
+  // Banner height and shading live in src/css/HeroSection.css
 
   // -----------------------------
   // Image sources

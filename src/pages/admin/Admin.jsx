@@ -1,7 +1,7 @@
 // src/pages/admin/Admin.jsx — /admin (password protected by the backend)
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { api } from "../../config/api";
+import { api, apiUrl } from "../../config/api";
 import SEO from "../../components/SEO";
 import Quotes from "./Quotes";
 import Orders from "./Orders";
@@ -107,6 +107,19 @@ export default function Admin() {
       )}
     </main>
   );
+}
+
+/** Download a file from the admin API (it needs the login token, so a plain link won't do). */
+export async function downloadAdminFile(path, token, fallbackName) {
+  const res = await fetch(apiUrl(`/api/admin${path}`), { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Download failed");
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 export const fmtDate = (d) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");

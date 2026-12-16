@@ -180,3 +180,17 @@
     user-select: none;
   }
 }
+/* ── Phones: everything in the top row has to fit beside the logo ── */
+@media (max-width: 480px) {
+  .nav-inner { gap: 8px; padding: 8px 10px; }
+  .nav-brand { min-width: 0; gap: 6px; }
+  .brand-home { gap: 7px; min-width: 0; }
+  .brand-logo-img { width: 30px; height: 30px; }
+  .brand-text { font-size: 0.98rem; letter-spacing: 0; }
+  .nav-brand .theme-toggle { width: 32px; height: 32px; padding: 0; }
+  .nav-right { gap: 6px; min-width: 0; }
+
+  .nav-right .bh--inline .bh__toggle { height: 32px; padding: 0 10px; gap: 6px; }
+  .nav-right .bh--inline .bh__text { font-size: 0.78rem; }
+  .nav-right .bh--inline .bh__chev { display: none; }
+}
