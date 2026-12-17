@@ -11,17 +11,22 @@ function trackingUrl(n) {
   return `https://www.google.com/search?q=${encodeURIComponent(`track ${t}`)}`;
 }
 
-function shippedEmail(order, tracking) {
+function shippedMessage(order, tracking) {
   const first = String(order.shipping_address?.name || order.customer_name || "").trim().split(/\s+/)[0] || "there";
   const items = order.items.map((i) => `- ${i.qty} × ${i.title}`).join("\n");
   const body =
     `Hi ${first},\n\nGood news: your order #${order.id} has shipped.\n\n${items}\n\n` +
     (tracking ? `Tracking: ${tracking}\n${trackingUrl(tracking)}\n\n` : "") +
     "Thanks for ordering from Nashville3DPrints!\nnashville3dprints.com";
-  return `mailto:${order.customer_email}?subject=${encodeURIComponent(`Your order #${order.id} has shipped`)}&body=${encodeURIComponent(body)}`;
+  return { subject: `Your order #${order.id} has shipped`, body };
 }
 
-function OrderCard({ order, statuses, onSaved }) {
+function shippedEmail(order, tracking) {
+  const { subject, body } = shippedMessage(order, tracking);
+  return `mailto:${order.customer_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function OrderCard({ order, statuses, emailReady, onSaved }) {
   const { call } = useAdminApi();
   const [tracking, setTracking] = useState(order.tracking || "");
   const [notes, setNotes] = useState(order.admin_notes || "");
@@ -32,6 +37,17 @@ function OrderCard({ order, statuses, onSaved }) {
       await call(`/orders/${order.id}`, { method: "PATCH", body: patch });
       setMsg("Saved");
       setTimeout(() => setMsg(""), 1500);
+      onSaved();
+    } catch (e) {
+      setMsg(e.message);
+    }
+  };
+
+  const sendShipped = async () => {
+    if (!window.confirm(`Email the shipping notice to ${order.customer_email}?`)) return;
+    try {
+      await call(`/orders/${order.id}/email`, { method: "POST", body: shippedMessage(order, order.tracking) });
+      setMsg("Shipping notice sent");
       onSaved();
     } catch (e) {
       setMsg(e.message);
@@ -83,9 +99,12 @@ function OrderCard({ order, statuses, onSaved }) {
       </label>
       <div className="adm-row adm-row--end">
         {msg && <span className="adm-ok">{msg}</span>}
-        {order.status === "shipped" && order.customer_email && (
+        {order.emailed_at && <span className="adm-muted">Notice emailed {fmtDate(order.emailed_at)}</span>}
+        {order.status === "shipped" && order.customer_email && (emailReady ? (
+          <button className="adm-btn" onClick={sendShipped}>{order.emailed_at ? "Send notice again" : "Email shipping notice"}</button>
+        ) : (
           <a className="adm-btn" href={shippedEmail(order, order.tracking)}>Email shipping notice</a>
-        )}
+        ))}
         {order.status === "paid" && (
           <button className="adm-btn adm-btn--primary" onClick={() => save({ status: "shipped", tracking })}>Mark shipped</button>
         )}
@@ -99,6 +118,11 @@ export default function Orders() {
   const [filter, setFilter] = useState("paid");
   const [data, setData] = useState({ orders: [], statuses: [] });
   const [error, setError] = useState("");
+  const [emailReady, setEmailReady] = useState(false);
+
+  useEffect(() => {
+    call("/email/status").then((d) => setEmailReady(!!d.configured)).catch(() => {});
+  }, [call]);
 
   const load = useCallback(() => {
     call(`/orders?status=${filter}`).then(setData).catch((e) => setError(e.message));
@@ -127,7 +151,7 @@ export default function Orders() {
       ) : (
         <div className="adm-cards">
           {data.orders.map((o) => (
-            <OrderCard key={`${o.id}-${o.status}`} order={o} statuses={data.statuses} onSaved={() => { load(); refreshSummary(); }} />
+            <OrderCard key={`${o.id}-${o.status}`} order={o} statuses={data.statuses} emailReady={emailReady} onSaved={() => { load(); refreshSummary(); }} />
           ))}
         </div>
       )}

@@ -73,6 +73,20 @@ const TABLES = [
     k VARCHAR(64) PRIMARY KEY,
     v TEXT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS email_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kind VARCHAR(40) NOT NULL,
+    quote_id INT NULL,
+    order_id INT NULL,
+    to_email VARCHAR(200) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    body TEXT NULL,
+    ok TINYINT(1) NOT NULL DEFAULT 0,
+    error VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (quote_id),
+    INDEX (order_id)
+  )`,
 ];
 
 // Columns added to tables that already existed before the admin was built.
@@ -97,6 +111,7 @@ const DEFAULT_SETTINGS = {
   shipping_flat_cents: "599",
   free_shipping_over_cents: "0", // 0 = no free-shipping threshold
   shipping_note: "Ships in 3–5 business days.",
+  quote_auto_reply: "1", // email customers a "we got your request" note
 };
 
 async function columnExists(table, column) {

@@ -11,6 +11,7 @@ import {
 import { rowToProduct, getSettings } from "../lib/shop.js";
 import { purgeOldQuoteFiles } from "../lib/retention.js";
 import { setOrderStatus } from "../lib/stock.js";
+import { sendEmail, mailConfigured, mailFrom } from "../lib/mailer.js";
 import { QUOTE_UPLOAD_DIR, PRODUCT_MEDIA_DIR, QUOTE_FILE_RETENTION_DAYS } from "../lib/paths.js";
 
 const router = express.Router();
@@ -83,7 +84,11 @@ router.get("/quotes/:id", asyncRoute(async (req, res) => {
      FROM quote_files WHERE quote_id = ? ORDER BY id`,
     [QUOTE_FILE_RETENTION_DAYS, id]
   );
-  res.json({ ok: true, quote, files, retentionDays: QUOTE_FILE_RETENTION_DAYS, statuses: QUOTE_STATUSES });
+  const [emails] = await pool.query(
+    "SELECT id, kind, to_email, subject, ok, error, created_at FROM email_log WHERE quote_id = ? ORDER BY id DESC",
+    [id]
+  );
+  res.json({ ok: true, quote, files, emails, retentionDays: QUOTE_FILE_RETENTION_DAYS, statuses: QUOTE_STATUSES });
 }));
 
 router.patch("/quotes/:id", asyncRoute(async (req, res) => {
@@ -100,6 +105,45 @@ router.patch("/quotes/:id", asyncRoute(async (req, res) => {
   if (!sets.length) return res.status(400).json({ ok: false, error: "Nothing to update" });
   params.push(id);
   await pool.execute(`UPDATE quotes SET ${sets.join(", ")} WHERE id = ?`, params);
+  res.json({ ok: true });
+}));
+
+// ---- Email ----
+router.get("/email/status", (req, res) => {
+  res.json({ ok: true, configured: mailConfigured(), from: mailFrom() });
+});
+
+// Send a reply to the customer, then log it in the notes and move the status along
+router.post("/quotes/:id/email", asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  const b = req.body || {};
+  const [[quote]] = await pool.query("SELECT id, email, status, admin_notes FROM quotes WHERE id = ?", [id]);
+  if (!quote) return res.status(404).json({ ok: false, error: "Quote not found" });
+  if (!String(b.subject || "").trim() || !String(b.body || "").trim()) {
+    return res.status(400).json({ ok: false, error: "Add a subject and a message." });
+  }
+  if (b.status !== undefined && b.status !== null && !QUOTE_STATUSES.includes(b.status)) {
+    return res.status(400).json({ ok: false, error: "Invalid status" });
+  }
+
+  const sent = await sendEmail({ to: quote.email, subject: b.subject, text: b.body, kind: `quote_${String(b.kind || "reply").slice(0, 20)}`, quoteId: id });
+  if (!sent.ok) return res.status(502).json({ ok: false, error: sent.error });
+
+  const stamp = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago" });
+  const line = `${stamp}: ${String(b.note || `Emailed "${b.subject}"`).slice(0, 300)}`;
+  const notes = [String(quote.admin_notes || "").trim(), line].filter(Boolean).join("\n").slice(0, 10000);
+  const status = b.status && b.status !== quote.status ? b.status : quote.status;
+  await pool.execute("UPDATE quotes SET admin_notes = ?, status = ? WHERE id = ?", [notes, status, id]);
+  res.json({ ok: true });
+}));
+
+router.post("/orders/:id/email", asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  const b = req.body || {};
+  const [[order]] = await pool.query("SELECT id, customer_email FROM orders WHERE id = ?", [id]);
+  if (!order?.customer_email) return res.status(404).json({ ok: false, error: "This order has no customer email." });
+  const sent = await sendEmail({ to: order.customer_email, subject: b.subject, text: b.body, kind: "order_shipped", orderId: id });
+  if (!sent.ok) return res.status(502).json({ ok: false, error: sent.error });
   res.json({ ok: true });
 }));
 
@@ -251,9 +295,10 @@ router.post("/media", mediaUpload.fields([{ name: "full", maxCount: 1 }, { name:
 // ---- Orders ----
 router.get("/orders", asyncRoute(async (req, res) => {
   const status = String(req.query.status || "");
-  const where = ORDER_STATUSES.includes(status) ? "WHERE status = ?" : "WHERE status <> 'expired'";
+  const where = ORDER_STATUSES.includes(status) ? "WHERE o.status = ?" : "WHERE o.status <> 'expired'";
   const [rows] = await pool.query(
-    `SELECT * FROM orders ${where} ORDER BY id DESC LIMIT 200`,
+    `SELECT o.*, (SELECT MAX(created_at) FROM email_log e WHERE e.order_id = o.id AND e.ok = 1) AS emailed_at
+     FROM orders o ${where} ORDER BY o.id DESC LIMIT 200`,
     ORDER_STATUSES.includes(status) ? [status] : []
   );
   res.json({
@@ -344,7 +389,7 @@ router.get("/export/:kind", asyncRoute(async (req, res) => {
 
 // ---- Settings ----
 router.get("/settings", asyncRoute(async (req, res) => {
-  res.json({ ok: true, settings: await getSettings() });
+  res.json({ ok: true, settings: { ...(await getSettings()), emailConfigured: mailConfigured() } });
 }));
 
 router.put("/settings", asyncRoute(async (req, res) => {
@@ -355,6 +400,7 @@ router.put("/settings", asyncRoute(async (req, res) => {
     free_shipping_over_cents: String(cents(b.freeShippingOver)),
     shipping_note: String(b.shippingNote || "").slice(0, 300),
   };
+  if (b.quoteAutoReply !== undefined) values.quote_auto_reply = b.quoteAutoReply ? "1" : "0";
   for (const [k, v] of Object.entries(values)) {
     await pool.execute("INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [k, v]);
   }

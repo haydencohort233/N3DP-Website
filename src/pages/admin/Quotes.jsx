@@ -25,8 +25,11 @@ function detailRows(raw) {
 }
 
 // Pick a canned reply, adjust it, then open it in your email app or copy it
-function QuoteReply({ quote, onSent }) {
+function QuoteReply({ quote, emailReady, onSent, onEmailed }) {
+  const { call } = useAdminApi();
   const [key, setKey] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const [price, setPrice] = useState("");
   const [days, setDays] = useState("5–7");
   const [subject, setSubject] = useState("");
@@ -54,9 +57,29 @@ function QuoteReply({ quote, onSent }) {
   const priceMissing = tpl?.needsPrice && !(Number(price) > 0);
   const mailto = `mailto:${quote.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
-  const afterSend = () => {
-    const note = tpl.needsPrice ? `Quoted $${Number(price).toFixed(2)}, ${days} days` : `Sent "${tpl.label}" reply`;
-    onSent(tpl.status, note);
+  const noteFor = () => (tpl.needsPrice ? `Quoted ${Number(price).toFixed(2)}, ${days} days` : `Sent "${tpl.label}" reply`);
+
+  // Fallback when the site can't send: open the user's own email app
+  const afterSend = () => onSent(tpl.status, noteFor());
+
+  // The site sends it through Gmail, then logs it and updates the status itself
+  const send = async () => {
+    if (/\{\w+\}/.test(subject + body) && !window.confirm("The message still has a {placeholder} in it. Send anyway?")) return;
+    setSending(true);
+    setSendError("");
+    try {
+      await call(`/quotes/${quote.id}/email`, {
+        method: "POST",
+        body: { subject, body, status: tpl.status || null, note: `Emailed: ${noteFor()}`, kind: tpl.key },
+      });
+      setKey("");
+      setPrice("");
+      onEmailed();
+    } catch (e) {
+      setSendError(e.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   const copy = async () => {
@@ -100,12 +123,17 @@ function QuoteReply({ quote, onSent }) {
           <div className="adm-row">
             {priceMissing ? (
               <span className="adm-muted">Enter a price to send this.</span>
+            ) : emailReady ? (
+              <button type="button" className="adm-btn adm-btn--primary" onClick={send} disabled={sending}>
+                {sending ? "Sending…" : `Send to ${quote.email}`}
+              </button>
             ) : (
               <a className="adm-btn adm-btn--primary" href={mailto} onClick={afterSend}>Open in email</a>
             )}
             <button type="button" className="adm-btn" onClick={copy} disabled={priceMissing}>{copied ? "Copied" : "Copy text"}</button>
             {tpl.status && <span className="adm-muted">Sending marks it “{prettyStatus(tpl.status)}”.</span>}
           </div>
+          {sendError && <p className="adm-error">{sendError} You can still use Copy text.</p>}
         </>
       )}
     </div>
@@ -119,6 +147,11 @@ function QuoteDetail({ id, statuses, onChanged }) {
   const [notes, setNotes] = useState("");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+  const [emailReady, setEmailReady] = useState(false);
+
+  useEffect(() => {
+    call("/email/status").then((d) => setEmailReady(!!d.configured)).catch(() => {});
+  }, [call]);
 
   const load = useCallback(() => {
     call(`/quotes/${id}`)
@@ -187,6 +220,8 @@ function QuoteDetail({ id, statuses, onChanged }) {
 
       <QuoteReply
         quote={q}
+        emailReady={emailReady}
+        onEmailed={() => { setMsg("Email sent"); setTimeout(() => setMsg(""), 2500); load(); onChanged(); }}
         onSent={(status, note) => {
           // Log what was sent in the private notes and move the status along
           const stamp = new Date().toLocaleDateString();
@@ -195,6 +230,23 @@ function QuoteDetail({ id, statuses, onChanged }) {
           update({ admin_notes: nextNotes, ...(status && status !== q.status ? { status } : {}) }, "Reply logged");
         }}
       />
+
+      {data.emails?.length > 0 && (
+        <>
+          <h3>Emails</h3>
+          <ul className="adm-emails">
+            {data.emails.map((e) => (
+              <li key={e.id} className={e.ok ? "" : "is-failed"}>
+                <span>{e.subject}</span>
+                <span className="adm-muted">
+                  {fmtDate(e.created_at)} · {e.kind === "quote_received" ? "automatic" : "sent from admin"}
+                  {e.ok ? "" : ` · failed: ${e.error}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <label className="adm-field">
         Status

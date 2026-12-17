@@ -25,7 +25,7 @@ router.get("/products", async (req, res) => {
     res.json({
       ok: true,
       products: rows.map(rowToProduct),
-      shipping: settings,
+      shipping: { shippingFlatCents: settings.shippingFlatCents, freeShippingOverCents: settings.freeShippingOverCents, shippingNote: settings.shippingNote },
       checkoutEnabled: stripeConfigured(),
     });
   } catch (e) {

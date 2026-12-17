@@ -12,6 +12,29 @@ import {
 } from "../lib/security.js";
 import { QUOTE_UPLOAD_DIR } from "../lib/paths.js";
 import { cleanDetails, detailLines } from "../lib/quoteDetails.js";
+import { sendEmail, mailConfigured } from "../lib/mailer.js";
+import { getSettings } from "../lib/shop.js";
+
+// "We got your request" email. Kept short and doesn't repeat what they typed,
+// so the form can't be used to send someone else arbitrary text.
+async function sendQuoteReceived(id, clean) {
+  if (!mailConfigured()) return;
+  const { quoteAutoReply } = await getSettings();
+  if (!quoteAutoReply) return;
+  const first = clean.name.split(/\s+/)[0].replace(/[^\p{L}\p{N}'. -]/gu, "").slice(0, 40) || "there";
+  const what = clean.ref_name ? ` for the ${clean.ref_name}` : "";
+  await sendEmail({
+    to: clean.email,
+    subject: `We got your quote request (#${id})`,
+    text:
+      `Hi ${first},\n\nThanks for contacting Nashville3DPrints. We received your quote request${what} ` +
+      `and will reply with a price within 24–72 hours.\n\nYour reference number is #${id}. ` +
+      "If you have more photos, files or details, just reply to this email.\n\n" +
+      "Thanks,\nNashville3DPrints\nnashville3dprints.com",
+    kind: "quote_received",
+    quoteId: id,
+  });
+}
 
 const router = express.Router();
 
@@ -143,6 +166,8 @@ router.post("/", quoteLimiter, async (req, res) => {
       "",
       `**Message:** ${shortMsg || "(none)"}`,
     ].filter((x) => x !== null).join("\n"));
+
+    sendQuoteReceived(id, clean).catch((e) => console.error("[mail] quote received:", e.message));
 
     return res.json({ ok: true, id, uploadToken: makeUploadToken(id) });
   } catch (e) {

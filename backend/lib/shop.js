@@ -28,6 +28,7 @@ export async function getSettings() {
     shippingFlatCents: Number(s.shipping_flat_cents || 0),
     freeShippingOverCents: Number(s.free_shipping_over_cents || 0),
     shippingNote: s.shipping_note || "",
+    quoteAutoReply: s.quote_auto_reply !== "0",
   };
 }
 
