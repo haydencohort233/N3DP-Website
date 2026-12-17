@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import SEO from "../components/SEO";
 import config from "../config";
 import "../css/About.css";
@@ -13,53 +14,39 @@ export default function About() {
       <SEO />
 
       {/* ── Hero ── */}
-      <header className="about-hero">
-        <p className="about-hero-kicker">Nashville, TN · Est. 2020</p>
-        <h1>Made in Nashville,<br />printed for everyone.</h1>
-        <p className="about-hero-sub">
+      <header className="page-head">
+        <p className="page-note">Nashville, Tennessee, since 2020</p>
+        <h1 className="page-title">Made in Nashville, printed for everyone.</h1>
+        <p className="page-lede">
           From a pandemic side project to a full 3D printing service — prototypes,
           custom parts, and one-of-a-kind pieces, made locally.
         </p>
       </header>
 
-      {/* ── Stats ── */}
-      <section className="about-stats" aria-label="By the numbers">
-        <div className="about-stat">
-          <span className="about-stat-num">1,500+</span>
-          <span className="about-stat-label">Customers served</span>
-        </div>
-        <div className="about-stat">
-          <span className="about-stat-num">35+</span>
-          <span className="about-stat-label">Businesses helped</span>
-        </div>
-        <div className="about-stat">
-          <span className="about-stat-num">6+</span>
-          <span className="about-stat-label">Years printing</span>
-        </div>
-      </section>
-
-      {/* ── Owner ── */}
-      <section className="about-owner" aria-label="Owner">
-        <div className="owner-card">
-          <div className="owner-kicker">Owner — Hayden Janes</div>
-          <p className="owner-text">
+      {/* ── Story (the numbers read as one sentence, not stat tiles) ── */}
+      <section className="about-story" aria-label="Our story">
+        <p className="about-tally">
+          <b>1,500+</b> customers, <b>35+</b> local businesses and <b>6+</b> years of printing.
+        </p>
+        <div className="about-letter">
+          <p>
             Nashville3DPrints started in <strong>June 2020</strong> during the pandemic,
             selling door openers and straw covers. It grew into a full service covering
             prototyping, custom print requests, and CAD work. We've even taught small
             classes on the basics of 3D printing.
           </p>
-          <p className="owner-text">
+          <p>
             The shop was known as <strong>Valley3DPrints</strong> until <strong>January 2026</strong>,
             when we rebranded as <strong>Nashville3DPrints</strong> to better reflect where we operate.
           </p>
+          <p className="about-sign">Hayden Janes, owner</p>
         </div>
       </section>
 
       {/* ── Highlights ── */}
       <section className="about-proof" aria-label="Project highlights">
         <div className="about-section-head">
-          <h2>Notable Projects</h2>
-          <p>A couple of projects we're especially proud of.</p>
+          <h2>Two jobs we're proud of</h2>
         </div>
         <div className="proof-grid">
           <article className="proof-card">
@@ -95,11 +82,11 @@ export default function About() {
           <h2>Want something made?</h2>
           <p>
             Send a photo, rough dimensions, and when you need it.
-            We'll come back with options — usually within 1–2 days.
+            We'll reply with a price within 24–72 hours.
           </p>
           <div className="bottom-actions">
-            <a className="about-cta" href="/order">Get a Quote</a>
-            <a className="about-link" href="/gallery">View Gallery</a>
+            <Link className="about-cta" to="/order">Get a quote</Link>
+            <Link className="about-link" to="/gallery">See more of our work</Link>
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 // src/pages/Gallery.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toSlug } from "./Shop";
 import galleryData from "../config/galleryData";
 import SEO from "../components/SEO";
@@ -249,7 +249,13 @@ useEffect(() => {
       image={openItem ? (openItem.photos?.[openPhotoIndex]?.src || openItem.src) : undefined}
       noindex={!!itemNotFound}
     />
-    <h1>Gallery</h1>
+    <header className="page-head">
+      <h1 className="page-title">Things we've printed</h1>
+      <p className="page-lede">
+        Custom jobs, gifts and one-offs from the shop. See something you'd like?{" "}
+        <Link to="/order">Ask for one.</Link>
+      </p>
+    </header>
     {itemNotFound && (
       <div className="gallery-not-found">
         <span>That photo wasn't found — it may have been removed or renamed.</span>

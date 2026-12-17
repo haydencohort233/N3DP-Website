@@ -1,0 +1,95 @@
+/* src/css/PageHead.css
+   Shared page title used on Shop, Gallery, FAQ, About and the quote form.
+   It carries over the home banner's lettering: wide Archivo drawn with
+   fine "print layer" lines, sitting on a faint grid like a textured print bed. */
+
+:root {
+  --plate-line: color-mix(in srgb, var(--text) 7%, transparent);
+  --layer-seam: color-mix(in srgb, var(--text) 58%, transparent);
+}
+
+.page-head {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: var(--page-head-max, 1100px);
+  margin: 0 auto 8px;
+  padding: clamp(30px, 6vw, 64px) var(--page-head-pad, 24px) clamp(18px, 3vw, 30px);
+  text-align: left;
+}
+
+/* Print-bed grid, fading out toward the right and bottom */
+.page-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--plate-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--plate-line) 1px, transparent 1px);
+  background-size: 26px 26px;
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(120% 90% at 0% 0%, #000 25%, transparent 75%);
+  mask-image: radial-gradient(120% 90% at 0% 0%, #000 25%, transparent 75%);
+  pointer-events: none;
+}
+
+.page-head .page-title {
+  margin: 0;
+  max-width: 18ch;
+  font-family: "Archivo", var(--font-sans);
+  font-stretch: 118%;
+  font-variation-settings: "wdth" 118;
+  font-weight: 850;
+  font-size: clamp(2.2rem, 5.2vw, 3.7rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--text);
+  background: repeating-linear-gradient(
+    180deg,
+    var(--text) 0,
+    var(--text) 3px,
+    var(--layer-seam) 3px,
+    var(--layer-seam) 4px
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.page-head .page-lede {
+  margin: 14px 0 0;
+  max-width: 54ch;
+  font-size: clamp(1rem, 1.4vw, 1.1rem);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.page-head .page-lede a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.page-head .page-lede a:hover { text-decoration-color: var(--accent); }
+
+/* A small plain note above a title (e.g. "Customizing an item") */
+.page-head .page-note {
+  display: inline-block;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .page-head { --page-head-pad: 14px; }
+  .page-head .page-title {
+    background: repeating-linear-gradient(180deg, var(--text) 0, var(--text) 2px, var(--layer-seam) 2px, var(--layer-seam) 3px);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+}

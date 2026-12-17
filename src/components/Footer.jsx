@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import "../css/Footer.css";
+import { Link } from "react-router-dom";
 import config from "../config";
 
 function buildSocialLinks(social = {}) {
@@ -32,41 +33,50 @@ export default function Footer() {
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
+  const phoneHref = config.site.phone ? `tel:${String(config.site.phone).replace(/[^\d+]/g, "")}` : "";
+  const socials = [
+    instagram && { href: instagram, icon: "/assets/social/instagram.png", label: "Instagram" },
+    etsy && { href: etsy, icon: "/assets/social/etsy.png", label: "Etsy" },
+    facebook && { href: facebook, icon: "/assets/social/facebook.png", label: "Facebook" },
+  ].filter(Boolean);
+
   return (
     <footer className="footer">
       <div className="footer-content">
-
-        {/* Social links */}
-        <div className="footer-social" aria-label="Social links">
-          {instagram && (
-            <a className="footer-social-link" href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-              <img className="footer-social-icon" src="/assets/social/instagram.png" alt="Instagram" />
-              <span className="footer-social-text">Nashville3DPrints</span>
-            </a>
-          )}
-          {etsy && (
-            <a className="footer-social-link" href={etsy} target="_blank" rel="noopener noreferrer" aria-label="Etsy">
-              <img className="footer-social-icon" src="/assets/social/etsy.png" alt="Etsy" />
-              <span className="footer-social-text">Nashville 3D Prints</span>
-            </a>
-          )}
-          {facebook && (
-            <a className="footer-social-link" href={facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-              <img className="footer-social-icon" src="/assets/social/facebook.png" alt="Facebook" />
-              <span className="footer-social-text">Nashville 3D Prints</span>
-            </a>
-          )}
+        <div className="footer-brand">
+          <Link to="/" className="footer-home">
+            {config.site.logoSrc && <img src={config.site.logoSrc} alt="" width="34" height="34" />}
+            <span>{config.site.name}</span>
+          </Link>
+          <p>Custom 3D printing and ready-made prints from Nashville, Tennessee.</p>
+          <Link to="/order" className="footer-cta">Get a free quote</Link>
         </div>
 
-        {/* Legal / contact */}
-        <div className="footer-meta">
-          <p>© {new Date().getFullYear()} {config.site.name} — All Rights Reserved</p>
-          <p>
-            Contact: <a href={`mailto:${config.site.email}`}>{config.site.email}</a>
-          </p>
-        </div>
+        <nav className="footer-col" aria-label="Footer">
+          <h2>Pages</h2>
+          <Link to="/shop">Shop</Link>
+          <Link to="/gallery">Gallery</Link>
+          <Link to="/faq">FAQ</Link>
+          <Link to="/about">About</Link>
+        </nav>
 
+        <div className="footer-col">
+          <h2>Contact</h2>
+          <a href={`mailto:${config.site.email}`}>{config.site.email}</a>
+          {phoneHref && <a href={phoneHref}>{config.site.phone}</a>}
+          {socials.length > 0 && (
+            <div className="footer-social" aria-label="Social links">
+              {socials.map((x) => (
+                <a key={x.label} className="footer-social-link" href={x.href} target="_blank" rel="noopener noreferrer" aria-label={x.label} title={x.label}>
+                  <img className="footer-social-icon" src={x.icon} alt="" />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      <p className="footer-legal">© {new Date().getFullYear()} {config.site.name}. Printed in Nashville.</p>
 
       {showTop && (
         <button className="scroll-top" onClick={scrollToTop} aria-label="Scroll to top">↑</button>

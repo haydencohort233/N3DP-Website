@@ -75,11 +75,11 @@ export default function Shop() {
         noindex={!!notFound}
         extraJsonLd={openProduct ? productJsonLd(openProduct) : null}
       />
-      <header className="shop-hero">
-        <h1 className="shop-title">Shop</h1>
-        <p className="shop-subtitle">
-          Ready-to-order prints, made in Nashville. Want something custom?{" "}
-          <Link to="/order">Get a quote.</Link>
+      <header className="page-head">
+        <h1 className="page-title">Ready-made prints</h1>
+        <p className="page-lede">
+          Every piece is printed in Nashville when you order it. Want a different color or size?{" "}
+          <Link to="/order">Ask for a custom one.</Link>
         </p>
       </header>
 
@@ -127,7 +127,7 @@ export default function Shop() {
           <p className="shop-cta-sub">
             We print custom parts, prototypes, and one-of-a-kind pieces. Describe what you need and we'll make it.
           </p>
-          <Link className="shop-cta-btn" to="/order">Request a Custom Order</Link>
+          <Link className="shop-cta-btn" to="/order">Get a quote</Link>
         </div>
       </section>
 

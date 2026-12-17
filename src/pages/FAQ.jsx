@@ -53,9 +53,9 @@ export default function FAQ() {
     <main className="faq-page">
       <SEO />
 
-      <header className="faq-header">
-        <h1>Frequently Asked Questions</h1>
-        <p>Quick answers to the most common questions.</p>
+      <header className="page-head faq-header">
+        <h1 className="page-title">Questions we get a lot</h1>
+        <p className="page-lede">Pricing, timing, materials and shipping. Search or tap a question.</p>
         <div className="faq-search-wrapper">
           <input
             type="text"

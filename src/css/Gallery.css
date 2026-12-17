@@ -8,9 +8,9 @@
   color: var(--text);
 }
 
-.gallery-page h1 {
-  text-align: center;
-  margin-bottom: 16px;
+.gallery-page {
+  --page-head-max: none;
+  --page-head-pad: 0px;
 }
 
 /* ── Header row ── */

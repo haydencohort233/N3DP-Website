@@ -359,12 +359,10 @@ export default function Contact() {
         description={isCustomize ? "Customize a 3D printed item from Nashville3DPrints. Tell us your changes and we'll get started." : undefined}
       />
 
-      <header className="contact-hero">
-        <div className={`contact-mode-pill contact-mode-pill--${isCustomize ? "customize" : "quote"}`}>
-          {isCustomize ? "✏️ Customizing an item" : "📐 Free quote — no obligation"}
-        </div>
-        <h1 className="contact-title">{isCustomize ? "Customize Your Order" : "Request a Quote"}</h1>
-        <p className="contact-subtitle">
+      <header className="page-head contact-head">
+        <p className="page-note">{isCustomize ? "✏️ Customizing an item" : "📐 Free, no obligation"}</p>
+        <h1 className="page-title">{isCustomize ? "Customize your order" : "Get a quote"}</h1>
+        <p className="page-lede">
           {isCustomize
             ? "Tell us what to change — color, size, quantity — and we'll confirm the price before we start."
             : "Tell us what you need. We'll reply with a price within 24–72 hours. You don't need to know anything about 3D printing."}

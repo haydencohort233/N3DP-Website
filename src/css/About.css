@@ -1,144 +1,80 @@
+/* src/css/About.css */
+
 .about-page {
+  --page-head-max: 860px;
+  --page-head-pad: 0px;
   max-width: 860px;
   margin: 0 auto;
-  padding: 24px 20px 52px;
+  padding: 8px 20px 56px;
   color: var(--text);
 }
 
-/* ── Hero ── */
-.about-hero {
-  text-align: center;
-  padding: 12px 0 32px;
+/* ── Story: the numbers as one sentence, then a short signed note ── */
+.about-story {
+  margin: 8px 0 44px;
 }
 
-.about-hero-kicker {
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--accent);
-  margin: 0 0 10px;
-}
-
-.about-hero h1 {
-  font-size: clamp(1.8rem, 5vw, 2.6rem);
-  font-weight: 900;
-  line-height: 1.15;
-  margin: 0 0 14px;
-  letter-spacing: -0.02em;
-}
-
-.about-hero-sub {
-  font-size: 0.97rem;
-  color: var(--muted);
-  max-width: 58ch;
-  margin: 0 auto;
-  line-height: 1.65;
-}
-
-/* ── Stats ── */
-.about-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.about-stat {
-  background: var(--surface);
-  border: 1px solid var(--nav-border);
-  border-radius: var(--radius);
-  padding: 18px 12px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.about-stat-num {
-  font-size: clamp(1.5rem, 4vw, 2rem);
-  font-weight: 900;
-  color: var(--accent);
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.about-stat-label {
-  font-size: 0.78rem;
-  color: var(--muted);
+.about-tally {
+  margin: 0 0 24px;
+  max-width: 30ch;
+  font-size: clamp(1.25rem, 2.6vw, 1.6rem);
+  line-height: 1.35;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--muted);
 }
 
-/* ── Owner ── */
-.about-owner {
-  margin-bottom: 28px;
+.about-tally b {
+  font-family: "Archivo", var(--font-sans);
+  font-stretch: 118%;
+  font-variation-settings: "wdth" 118;
+  font-weight: 850;
+  color: var(--text);
 }
 
-.owner-card {
-  border: 1px solid var(--nav-border);
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 20px;
+.about-letter {
+  max-width: 62ch;
+  padding-left: 18px;
   border-left: 3px solid var(--accent);
 }
 
-.owner-kicker {
-  color: var(--accent);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  margin-bottom: 10px;
-}
-
-.owner-text {
-  margin: 0 0 10px;
+.about-letter p {
+  margin: 0 0 12px;
+  line-height: 1.7;
   color: var(--muted);
-  line-height: 1.65;
-  font-size: 0.92rem;
-}
-.owner-text:last-child { margin-bottom: 0; }
-
-/* ── Highlights ── */
-.about-proof {
-  margin-bottom: 28px;
 }
 
-.about-section-head {
-  margin-bottom: 14px;
+.about-letter strong { color: var(--text); }
+
+.about-letter .about-sign {
+  margin: 16px 0 0;
+  font-weight: 800;
+  color: var(--text);
 }
+.about-letter .about-sign::before { content: "— "; color: var(--muted); font-weight: 600; }
+
+/* ── Projects ── */
+.about-proof { margin-bottom: 44px; }
+
+.about-section-head { margin-bottom: 16px; }
 
 .about-section-head h2 {
-  font-size: 1.25rem;
+  font-size: clamp(1.3rem, 2.6vw, 1.6rem);
   font-weight: 800;
-  margin: 0 0 4px;
-}
-
-.about-section-head p {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
+  letter-spacing: -0.01em;
 }
 
 .proof-grid {
   display: grid;
-  gap: 14px;
+  gap: 22px;
   grid-template-columns: 1fr;
 }
 
 @media (min-width: 640px) {
-  .proof-grid {
-    grid-template-columns: 1fr 1fr;
-  }
+  .proof-grid { grid-template-columns: 1fr 1fr; }
 }
 
 .proof-card {
-  border: 1px solid var(--nav-border);
-  background: var(--surface);
-  border-radius: var(--radius);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -146,6 +82,7 @@
 .proof-media {
   aspect-ratio: 4 / 3;
   background: var(--surface-2);
+  border-radius: 14px;
   overflow: hidden;
 }
 
@@ -154,100 +91,74 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.3s ease;
 }
 
-.proof-card:hover .proof-media img {
-  transform: scale(1.03);
-}
-
-.proof-body {
-  padding: 14px;
-  flex: 1;
-}
+.proof-body { padding: 12px 2px 0; }
 
 .proof-title {
   font-weight: 800;
-  font-size: 0.95rem;
-  margin-bottom: 6px;
+  font-size: 1.02rem;
+  margin-bottom: 4px;
 }
 
 .proof-text {
   margin: 0;
   color: var(--muted);
-  line-height: 1.55;
-  font-size: 0.88rem;
+  line-height: 1.6;
+  font-size: 0.93rem;
 }
 
-/* ── Bottom CTA ── */
-.about-bottom {
-  margin-top: 4px;
-}
-
+/* ── Closing call to action ── */
 .bottom-card {
-  border: 1px solid var(--nav-border);
-  background: var(--surface-2);
-  border-radius: var(--radius);
-  padding: 28px 24px;
-  text-align: center;
+  padding-top: 28px;
+  border-top: 1px solid var(--surface-2);
 }
 
 .bottom-card h2 {
-  font-size: 1.25rem;
+  font-size: clamp(1.3rem, 2.6vw, 1.6rem);
   font-weight: 800;
   margin: 0 0 8px;
 }
 
 .bottom-card p {
-  margin: 0 auto 18px;
+  margin: 0 0 18px;
   color: var(--muted);
   line-height: 1.6;
   max-width: 52ch;
-  font-size: 0.92rem;
 }
 
 .bottom-actions {
   display: flex;
-  gap: 10px;
+  gap: 12px 20px;
   flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
 }
 
 .about-cta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   text-decoration: none;
   background: var(--accent);
   color: var(--brand-contrast);
-  padding: 10px 22px;
+  padding: 12px 22px;
   border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.9rem;
-  transition: opacity 0.15s;
+  font-weight: 800;
 }
-.about-cta:hover { opacity: 0.85; }
+.about-cta:hover { color: var(--brand-contrast); background: color-mix(in srgb, var(--accent) 86%, #fff); }
 
 .about-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  border: 1px solid var(--nav-border);
-  background: var(--surface);
   color: var(--text);
-  padding: 10px 22px;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: background 0.15s;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
 }
-.about-link:hover { background: var(--surface); }
+.about-link:hover { color: var(--text); text-decoration-color: var(--text); }
 
-/* ── Mobile ── */
+.about-cta:focus-visible,
+.about-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 @media (max-width: 600px) {
   .about-page { padding-inline: 14px; }
-  .about-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .about-stat { padding: 14px 8px; }
-  .about-stat-label { font-size: 0.7rem; }
 }

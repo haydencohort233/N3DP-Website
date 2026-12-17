@@ -3,6 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import './index.css';
 import App from './App';
 import './css/themes.css';
+import './css/PageHead.css';
 
 // scripts/prerender.mjs writes SEO tags (marked data-rh="true") and the <title> into
 // the static HTML for crawlers. On React 19, react-helmet-async v3 lets React hoist

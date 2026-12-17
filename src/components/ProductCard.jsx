@@ -29,13 +29,13 @@ export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, c
           {badge && (
             <span className={`pc-badge pc-badge--${badge.toLowerCase().replace(/\s+/g, "-")}`}>{badge}</span>
           )}
-          <div className="pc-price-bar">${price.toFixed(2)}</div>
-          {soldOut && <div className="pc-oos-overlay"><span>Sold Out</span></div>}
+          <div className="pc-price">${price.toFixed(2)}</div>
+          {soldOut && <div className="pc-oos-overlay"><span>Sold out</span></div>}
         </div>
 
         <div className="pc-body pc-body--top">
           <h3 className="pc-title">{title}</h3>
-          <StockLabel stock={stock} />
+          <StockLabel stock={stock} quiet />
           <p className="pc-desc" style={descStyle}>{description}</p>
         </div>
       </Link>
@@ -47,14 +47,14 @@ export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, c
             onClick={() => add(id, 1)}
             disabled={soldOut || atMax}
           >
-            {soldOut ? "Sold Out" : atMax ? "All in Cart" : inCart ? `Add Another (${inCart})` : "Add to Cart"}
+            {soldOut ? "Sold out" : atMax ? "All in cart" : inCart ? `Add another (${inCart} in cart)` : "Add to cart"}
           </button>
         )}
         <button
           className="pc-btn pc-btn--customize"
           onClick={() => navigate(`/order?refId=${encodeURIComponent(id)}`)}
         >
-          Customize This
+          Customize
         </button>
       </div>
     </article>

@@ -113,8 +113,6 @@
   left: 12px;
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
   pointer-events: none;
@@ -142,8 +140,6 @@
   color: #fff;
   font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   padding: 6px 14px;
   border-radius: 6px;
 }
@@ -213,11 +209,9 @@
 }
 
 .pm-category {
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
 }
 
 .pm-photo-label {
@@ -586,4 +580,12 @@
   border-radius: 8px;
   padding: 5px 8px;
   font: inherit;
+}
+
+/* Price in the headline lettering, matching the shop cards */
+.pm-price {
+  font-family: "Archivo", var(--font-sans);
+  font-stretch: 112%;
+  font-variation-settings: "wdth" 112;
+  font-weight: 850;
 }

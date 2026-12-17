@@ -43,11 +43,9 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  padding: 3px 9px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 3px 10px;
   border-radius: 999px;
   pointer-events: none;
   z-index: 2;
@@ -59,20 +57,23 @@
 .pc-badge--sale        { background: #ef4444; color: #fff; }
 .pc-badge--limited     { background: #8b5cf6; color: #fff; }
 
-/* ── Price bar — bottom of image ── */
-.pc-price-bar {
+/* ── Price tag — bottom-left of the photo, in the headline lettering ── */
+.pc-price {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: rgba(0, 0, 0, 0.62);
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 800;
-  text-align: center;
-  padding: 5px 8px;
-  letter-spacing: 0.01em;
+  left: 10px;
+  bottom: 10px;
   z-index: 2;
+  padding: 4px 10px 5px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Archivo", var(--font-sans);
+  font-stretch: 112%;
+  font-variation-settings: "wdth" 112;
+  font-weight: 850;
+  font-size: 1.02rem;
+  line-height: 1.1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }
 
@@ -89,10 +90,8 @@
 .pc-oos-overlay span {
   background: rgba(0,0,0,0.7);
   color: #fff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
+  font-weight: 800;
   padding: 5px 12px;
   border-radius: 6px;
 }
@@ -107,7 +106,7 @@
 }
 
 .pc-title {
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--text);
   margin: 0;
@@ -178,9 +177,9 @@
 }
 
 .pc-btn--customize {
-  background: var(--surface-2);
-  color: var(--muted);
-  border: 1px solid var(--surface-2);
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--nav-border);
 }
 .pc-btn--customize:hover {
   background: var(--surface);
@@ -201,11 +200,9 @@
 /* ── Stock label (shared with product modal) ── */
 .stock-label {
   align-self: flex-start;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  padding: 2px 8px;
+  padding: 1px 9px;
   border-radius: 999px;
   border: 1px solid currentColor;
   line-height: 1.5;
