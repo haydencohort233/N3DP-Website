@@ -365,7 +365,7 @@ export default function Contact() {
         <p className="page-lede">
           {isCustomize
             ? "Tell us what to change — color, size, quantity — and we'll confirm the price before we start."
-            : "Tell us what you need. We'll reply with a price within 24–72 hours. You don't need to know anything about 3D printing."}
+            : "Describe what you need in as much detail as you can. We'll reply within 24–72 hours."}
         </p>
       </header>
 

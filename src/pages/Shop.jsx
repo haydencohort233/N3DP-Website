@@ -78,8 +78,8 @@ export default function Shop() {
       <header className="page-head">
         <h1 className="page-title">Ready-made prints</h1>
         <p className="page-lede">
-          Every piece is printed in Nashville when you order it. Want a different color or size?{" "}
-          <Link to="/order">Ask for a custom one.</Link>
+          Everything is printed when you order it. Like something but want it changed?{" "}
+          <Link to="/order">Ask us to customize it.</Link>
         </p>
       </header>
 

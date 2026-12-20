@@ -16,10 +16,10 @@ export default function About() {
       {/* ── Hero ── */}
       <header className="page-head">
         <p className="page-note">Nashville, Tennessee, since 2020</p>
-        <h1 className="page-title">Made in Nashville, printed for everyone.</h1>
+        <h1 className="page-title">Nashville3DPrints</h1>
         <p className="page-lede">
-          From a pandemic side project to a full 3D printing service — prototypes,
-          custom parts, and one-of-a-kind pieces, made locally.
+          From a pandemic hobby to a full 3D printing service. We take custom print
+          requests, prototype parts, do CAD design and sell ready-made prints.
         </p>
       </header>
 
