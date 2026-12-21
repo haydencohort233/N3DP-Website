@@ -21,8 +21,21 @@ function shippedMessage(order, tracking) {
   return { subject: `Your order #${order.id} has shipped`, body };
 }
 
+function readyMessage(order) {
+  const first = String(order.customer_name || "").trim().split(/\s+/)[0] || "there";
+  const items = order.items.map((i) => `  ${i.qty} × ${i.title}`).join("\n");
+  return {
+    subject: `Your order #${order.id} is ready for pickup`,
+    body: `Hi ${first},\n\nYour order #${order.id} is ready to pick up in Nashville.\n\n${items}\n\nReply to this email or call (209) 202-3221 to set a time.\n\nThanks,\nNashville3DPrints`,
+  };
+}
+
+function noticeFor(order, tracking) {
+  return order.pickup ? readyMessage(order) : shippedMessage(order, tracking);
+}
+
 function shippedEmail(order, tracking) {
-  const { subject, body } = shippedMessage(order, tracking);
+  const { subject, body } = noticeFor(order, tracking);
   return `mailto:${order.customer_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -44,9 +57,9 @@ function OrderCard({ order, statuses, emailReady, onSaved }) {
   };
 
   const sendShipped = async () => {
-    if (!window.confirm(`Email the shipping notice to ${order.customer_email}?`)) return;
+    if (!window.confirm(`Email the notice to ${order.customer_email}?`)) return;
     try {
-      await call(`/orders/${order.id}/email`, { method: "POST", body: shippedMessage(order, order.tracking) });
+      await call(`/orders/${order.id}/email`, { method: "POST", body: noticeFor(order, order.tracking) });
       setMsg("Shipping notice sent");
       onSaved();
     } catch (e) {
@@ -60,7 +73,7 @@ function OrderCard({ order, statuses, emailReady, onSaved }) {
   return (
     <article className="adm-card">
       <div className="adm-item-top">
-        <strong>Order #{order.id} · {fmtMoney(order.total_cents)}</strong>
+        <strong>Order #{order.id} · {fmtMoney(order.total_cents)}{order.pickup ? " · Pickup" : ""}</strong>
         <span className={`adm-pill adm-pill--${order.status}`}>{prettyStatus(order.status)}</span>
       </div>
       <div className="adm-item-meta">{fmtDate(order.paid_at || order.created_at)}</div>
@@ -69,7 +82,7 @@ function OrderCard({ order, statuses, emailReady, onSaved }) {
         {order.items.map((i) => (
           <li key={i.id}><span>{i.qty} × {i.title}</span><span>{fmtMoney(i.price_cents * i.qty)}</span></li>
         ))}
-        <li className="adm-muted"><span>Shipping</span><span>{fmtMoney(order.shipping_cents)}</span></li>
+        <li className="adm-muted"><span>{order.pickup ? "Local pickup" : "Shipping"}</span><span>{fmtMoney(order.shipping_cents)}</span></li>
       </ul>
 
       {order.customer_email && (
@@ -101,12 +114,12 @@ function OrderCard({ order, statuses, emailReady, onSaved }) {
         {msg && <span className="adm-ok">{msg}</span>}
         {order.emailed_at && <span className="adm-muted">Notice emailed {fmtDate(order.emailed_at)}</span>}
         {order.status === "shipped" && order.customer_email && (emailReady ? (
-          <button className="adm-btn" onClick={sendShipped}>{order.emailed_at ? "Send notice again" : "Email shipping notice"}</button>
+          <button className="adm-btn" onClick={sendShipped}>{order.emailed_at ? "Send notice again" : order.pickup ? "Email pickup notice" : "Email shipping notice"}</button>
         ) : (
-          <a className="adm-btn" href={shippedEmail(order, order.tracking)}>Email shipping notice</a>
+          <a className="adm-btn" href={shippedEmail(order, order.tracking)}>{order.pickup ? "Email pickup notice" : "Email shipping notice"}</a>
         ))}
         {order.status === "paid" && (
-          <button className="adm-btn adm-btn--primary" onClick={() => save({ status: "shipped", tracking })}>Mark shipped</button>
+          <button className="adm-btn adm-btn--primary" onClick={() => save({ status: "shipped", tracking })}>{order.pickup ? "Mark ready" : "Mark shipped"}</button>
         )}
       </div>
     </article>

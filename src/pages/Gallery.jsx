@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toSlug } from "./Shop";
+import { useShopData } from "../context/ShopContext";
+import { makeShopMatcher } from "../utils/shopMatch";
 import galleryData from "../config/galleryData";
 import SEO from "../components/SEO";
 import config from "../config";
@@ -125,8 +127,17 @@ const searchEntries = useMemo(() => {
   return entriesAll.filter((e) => e.searchText.includes(normalizedSearch));
 }, [entriesAll, normalizedSearch]);
 
+// Prints that are also for sale go after the one-offs, with a link to buy
+const { products: shopProducts } = useShopData();
+const matchShop = useMemo(() => makeShopMatcher(shopProducts), [shopProducts]);
+
 const filteredEntries = useMemo(() => {
   return [...searchEntries].sort((a, b) => {
+    if (!normalizedSearch) {
+      const sa = matchShop(a.displayTitle) ? 1 : 0;
+      const sb = matchShop(b.displayTitle) ? 1 : 0;
+      if (sa !== sb) return sa - sb;
+    }
     if (sortOption === "newest" || sortOption === "oldest") {
       const da = new Date(a.date || 0).getTime();
       const db = new Date(b.date || 0).getTime();
@@ -140,7 +151,7 @@ const filteredEntries = useMemo(() => {
     if (sortOption === "title-desc") return tb.localeCompare(ta);
     return 0;
   });
-}, [searchEntries, sortOption]);
+}, [searchEntries, sortOption, normalizedSearch, matchShop]);
 
 const totalPages = Math.ceil(filteredEntries.length / itemsPerPage);
 const startIndex = (currentPage - 1) * itemsPerPage;
@@ -410,6 +421,18 @@ useEffect(() => {
             <OptimizedImage src={e.displaySrc} variant="thumb" alt={e.displayTitle} loading="lazy" />
           </div>
           <div className="gallery-title">{e.displayTitle}</div>
+          {(() => {
+            const p = matchShop(e.displayTitle);
+            return p ? (
+              <Link
+                className="gallery-shop-link"
+                to={`/shop/${toSlug(p.title)}`}
+                onClick={(ev) => ev.stopPropagation()}
+              >
+                {`In the shop: $${Number(p.price).toFixed(2)}`}
+              </Link>
+            ) : null;
+          })()}
         </div>
       ))}
     </div>

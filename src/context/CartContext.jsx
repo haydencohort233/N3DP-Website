@@ -28,6 +28,7 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState(readCart);
   const [isOpen, setOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState(null);
+  const [pickup, setPickup] = useState(false);
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(items)); } catch {}
@@ -57,7 +58,7 @@ export function CartProvider({ children }) {
 
   const subtotalCents = lines.reduce((s, l) => s + l.lineCents, 0);
   const freeOver = shipping.freeShippingOverCents || 0;
-  const shippingCents = lines.length === 0 ? 0 : freeOver > 0 && subtotalCents >= freeOver ? 0 : shipping.shippingFlatCents || 0;
+  const shippingCents = lines.length === 0 || pickup ? 0 : freeOver > 0 && subtotalCents >= freeOver ? 0 : shipping.shippingFlatCents || 0;
   const count = lines.reduce((s, l) => s + l.qty, 0);
 
   const add = useCallback((id, qty = 1) => {
@@ -86,6 +87,7 @@ export function CartProvider({ children }) {
   const value = {
     lines, count, subtotalCents, shippingCents, totalCents: subtotalCents + shippingCents,
     freeShippingOverCents: freeOver, shippingNote: shipping.shippingNote || "",
+    pickup, setPickup,
     add, setQty, remove, clear, isOpen, open: () => setOpen(true), close: () => setOpen(false), lastAdded,
     quantityOf: (id) => items.find((x) => x.id === id)?.qty || 0,
   };

@@ -13,6 +13,7 @@ import PhotoGallery from "../components/PhotoGallery";
 import ProductCard from "../components/ProductCard";
 import useShopProducts from "../hooks/useShopProducts";
 import { useShopData } from "../context/ShopContext";
+import { makeShopMatcher } from "../utils/shopMatch";
 import "../css/Home.css";
 
 const HOME_LIMIT      = 4;
@@ -26,9 +27,6 @@ const STEPS = [
   { title: "We print it", text: "Approve the price and we start printing, then ship it to you." },
 ];
 
-// Words that don't tell two item names apart
-const STOP = new Set(["the", "a", "an", "and", "of", "for", "with", "3d", "printed", "holder", "container", "display", "stand", "case"]);
-const words = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w && !STOP.has(w));
 
 export default function Home() {
   const { site } = config;
@@ -36,14 +34,8 @@ export default function Home() {
 
   // Gallery items that are already for sale above share most of their name with a product
   const { products: allProducts } = useShopData();
-  const productWords = useMemo(() => allProducts.map((p) => new Set(words(p.title))), [allProducts]);
-  const inShop = useCallback(
-    (item) => {
-      const w = words(item.title);
-      return productWords.some((set) => w.filter((x) => set.has(x)).length >= 2);
-    },
-    [productWords]
-  );
+  const matchShop = useMemo(() => makeShopMatcher(allProducts), [allProducts]);
+  const inShop = useCallback((item) => !!matchShop(item.title), [matchShop]);
 
   const gridStyle = {
     "--home-cols-mobile":  HOME_COLUMNS.mobile,

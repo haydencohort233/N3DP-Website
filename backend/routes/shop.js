@@ -76,7 +76,8 @@ router.post("/checkout", checkoutLimiter, async (req, res) => {
 
     const settings = await getSettings();
     const subtotal = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
-    const shipping = shippingFor(subtotal, settings);
+    const pickup = req.body?.pickup === true; // local pickup in Nashville: free, no address
+    const shipping = pickup ? 0 : shippingFor(subtotal, settings);
 
     // Hold the stock while the customer is on Stripe, so two people can't buy the last one.
     // Each limited item is taken only if enough is left at this exact moment.
@@ -102,8 +103,8 @@ router.post("/checkout", checkoutLimiter, async (req, res) => {
         }
       }
       const [ins] = await conn.execute(
-        `INSERT INTO orders (status, items, subtotal_cents, shipping_cents, total_cents, stock_held) VALUES ('pending', ?, ?, ?, ?, 1)`,
-        [JSON.stringify(items), subtotal, shipping, subtotal + shipping]
+        `INSERT INTO orders (status, items, subtotal_cents, shipping_cents, total_cents, stock_held, pickup) VALUES ('pending', ?, ?, ?, ?, 1, ?)`,
+        [JSON.stringify(items), subtotal, shipping, subtotal + shipping, pickup ? 1 : 0]
       );
       orderId = ins.insertId;
       await conn.commit();
@@ -136,14 +137,17 @@ router.post("/checkout", checkoutLimiter, async (req, res) => {
             },
           },
         })),
-        shipping_address_collection: { allowed_countries: ["US"] },
-        shipping_options: [{
-          shipping_rate_data: {
-            type: "fixed_amount",
-            display_name: shipping === 0 ? "Free shipping" : "Standard shipping",
-            fixed_amount: { amount: shipping, currency: "usd" },
-          },
-        }],
+        ...(pickup ? {} : {
+          shipping_address_collection: { allowed_countries: ["US"] },
+          shipping_options: [{
+            shipping_rate_data: {
+              type: "fixed_amount",
+              display_name: shipping === 0 ? "Free shipping" : "Standard shipping",
+              fixed_amount: { amount: shipping, currency: "usd" },
+            },
+          }],
+        }),
+        ...(pickup ? { custom_text: { submit: { message: "Local pickup in Nashville. We'll email you when your order is ready." } } } : {}),
         phone_number_collection: { enabled: true },
         success_url: `${SITE_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${SITE_URL}/shop?cart=open`,
@@ -166,7 +170,7 @@ router.post("/checkout", checkoutLimiter, async (req, res) => {
 router.get("/checkout/session/:id", async (req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT id, status, items, subtotal_cents, shipping_cents, total_cents FROM orders WHERE stripe_session_id = ? LIMIT 1",
+      "SELECT id, status, items, subtotal_cents, shipping_cents, total_cents, pickup FROM orders WHERE stripe_session_id = ? LIMIT 1",
       [String(req.params.id)]
     );
     const o = rows[0];
@@ -179,6 +183,7 @@ router.get("/checkout/session/:id", async (req, res) => {
         items: parseJson(o.items, []).map(({ id, title, qty, price_cents }) => ({ id, title, qty, price_cents })),
         subtotalCents: o.subtotal_cents,
         shippingCents: o.shipping_cents,
+        pickup: !!o.pickup,
         totalCents: o.total_cents,
       },
     });
@@ -250,6 +255,7 @@ async function markPaid(session) {
       `**🛒 New Order #${order.id} — ${money(order.total_cents)}**`,
       ...items.map((i) => `• ${i.qty} × ${i.title} (${money(i.price_cents)})`),
       `**Customer:** ${order.customer_name || "?"} — ${order.customer_email || "?"}`,
+      order.pickup ? "**📍 Local pickup**" : null,
       a.line1 ? `**Ship to:** ${[a.line1, a.line2, a.city, a.state, a.postal_code].filter(Boolean).join(", ")}` : null,
     ].filter(Boolean).join("\n"));
   } catch (e) {

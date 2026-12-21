@@ -377,3 +377,15 @@
   background: var(--brand);
   color: var(--brand-contrast);
 }
+
+.gallery-shop-link {
+  display: block;
+  padding: 7px 11px 9px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.gallery-shop-link:hover { text-decoration: underline; }

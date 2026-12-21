@@ -99,6 +99,7 @@ const COLUMNS = [
   ["quote_files", "deleted_at", "DATETIME NULL"],
   ["orders", "stock_held", "TINYINT(1) NOT NULL DEFAULT 0"],
   ["quotes", "details", "TEXT NULL"],
+  ["orders", "pickup", "TINYINT(1) NOT NULL DEFAULT 0"],
 ];
 
 // Runs once, right after a column is first added.

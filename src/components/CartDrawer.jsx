@@ -45,7 +45,7 @@ export default function CartDrawer() {
     try {
       const { url } = await api("/api/checkout", {
         method: "POST",
-        body: { items: cart.lines.map((l) => ({ id: l.id, qty: l.qty })) },
+        body: { items: cart.lines.map((l) => ({ id: l.id, qty: l.qty })), pickup: cart.pickup },
       });
       window.location.href = url; // Stripe Checkout
     } catch (e) {
@@ -93,15 +93,28 @@ export default function CartDrawer() {
             </ul>
 
             <footer className="cart-foot">
-              {toFree > 0 && (
+              <fieldset className="cart-delivery">
+                <legend>Delivery</legend>
+                <label>
+                  <input type="radio" name="delivery" checked={!cart.pickup} onChange={() => cart.setPickup(false)} />
+                  Ship it
+                </label>
+                <label>
+                  <input type="radio" name="delivery" checked={cart.pickup} onChange={() => cart.setPickup(true)} />
+                  Pick up in Nashville (free)
+                </label>
+              </fieldset>
+              {!cart.pickup && toFree > 0 && (
                 <p className="cart-free-hint">Add {formatMoney(toFree)} more for free shipping!</p>
               )}
               <dl className="cart-sums">
                 <dt>Subtotal</dt><dd>{formatMoney(cart.subtotalCents)}</dd>
-                <dt>Shipping</dt><dd>{cart.shippingCents === 0 ? "Free" : formatMoney(cart.shippingCents)}</dd>
+                <dt>{cart.pickup ? "Pickup" : "Shipping"}</dt><dd>{cart.shippingCents === 0 ? "Free" : formatMoney(cart.shippingCents)}</dd>
                 <dt className="cart-total">Total</dt><dd className="cart-total">{formatMoney(cart.totalCents)}</dd>
               </dl>
-              {cart.shippingNote && <p className="cart-note">{cart.shippingNote}</p>}
+              {cart.pickup
+                ? <p className="cart-note">We'll email you when it's ready and send the pickup details.</p>
+                : cart.shippingNote && <p className="cart-note">{cart.shippingNote}</p>}
               {error && <p className="cart-error" role="alert">{error}</p>}
               {checkoutEnabled ? (
                 <button className="cart-btn cart-btn--primary" onClick={checkout} disabled={busy}>

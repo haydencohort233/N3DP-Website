@@ -53,7 +53,7 @@ export default function CheckoutSuccess() {
           <>
             <p>
               {order.status === "paid" || order.status === "shipped"
-                ? `Order #${order.id} is confirmed. A receipt is on its way to your email, and we'll let you know when it ships.`
+                ? `Order #${order.id} is confirmed. A receipt is on its way to your email, and we'll let you know when it ${order.pickup ? "is ready for pickup" : "ships"}.`
                 : `Order #${order.id} is being confirmed — this usually takes a few seconds. You'll get an email receipt from Stripe.`}
             </p>
             <ul className="checkout-items">
@@ -63,7 +63,7 @@ export default function CheckoutSuccess() {
                   <span>{formatMoney(i.price_cents * i.qty)}</span>
                 </li>
               ))}
-              <li><span>Shipping</span><span>{order.shippingCents ? formatMoney(order.shippingCents) : "Free"}</span></li>
+              <li><span>{order.pickup ? "Local pickup" : "Shipping"}</span><span>{order.shippingCents ? formatMoney(order.shippingCents) : "Free"}</span></li>
               <li className="checkout-total"><span>Total</span><span>{formatMoney(order.totalCents)}</span></li>
             </ul>
           </>

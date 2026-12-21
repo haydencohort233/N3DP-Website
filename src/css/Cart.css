@@ -208,3 +208,16 @@
   .nav-cart--empty { display: none; }
   .nav-cart-count { background: var(--danger); color: #fff; top: -2px; right: -2px; }
 }
+
+.cart-delivery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  font-size: 0.9rem;
+}
+.cart-delivery legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: 0.85rem; }
+.cart-delivery label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.cart-delivery input { accent-color: var(--accent); }
