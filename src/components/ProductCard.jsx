@@ -7,6 +7,12 @@ import "../css/ProductCard.css";
 
 const DEFAULT_DESC_LINES = { mobile: 0, tablet: 2, desktop: 3 };
 
+// Cards show one whole sentence; the full description is in the product popup
+function firstSentence(text = "") {
+  const m = String(text).match(/^.+?[.!?](?=\s|$)/);
+  return m ? m[0] : text;
+}
+
 export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, checkoutEnabled = true, priority = false }) {
   const navigate = useNavigate();
   const { add, quantityOf } = useCart();
@@ -36,7 +42,7 @@ export default function ProductCard({ product, descLines = DEFAULT_DESC_LINES, c
         <div className="pc-body pc-body--top">
           <h3 className="pc-title">{title}</h3>
           <StockLabel stock={stock} quiet />
-          <p className="pc-desc" style={descStyle}>{description}</p>
+          <p className="pc-desc" style={descStyle}>{firstSentence(description)}</p>
         </div>
       </Link>
 

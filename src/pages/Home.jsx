@@ -17,7 +17,7 @@ import { makeShopMatcher } from "../utils/shopMatch";
 import "../css/Home.css";
 
 const HOME_LIMIT      = 4;
-const HOME_DESC_LINES = { mobile: 0, tablet: 1, desktop: 2 };
+const HOME_DESC_LINES = { mobile: 0, tablet: 3, desktop: 3 };
 const HOME_COLUMNS    = { mobile: 2, tablet: 2, desktop: 4 };
 
 // The three steps of a custom order (a real sequence, so they're numbered)

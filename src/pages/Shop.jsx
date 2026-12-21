@@ -9,7 +9,7 @@ import { productJsonLd } from "../config/Seo";
 import config from "../config";
 import "../css/Shop.css";
 
-const DESC_LINES = { mobile: 0, tablet: 2, desktop: 4 };
+const DESC_LINES = { mobile: 0, tablet: 4, desktop: 4 };
 const COLUMNS = { mobile: 2, tablet: 3, desktop: 4 };
 
 export function toSlug(str = "") {
